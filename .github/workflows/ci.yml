@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.90.0"
+      - name: Build
+        run: cargo build --release
+      - name: Unit tests
+        run: cargo test --release
+      - name: Smoke test CLI on synthetic fixtures
+        shell: pwsh
+        run: |
+          if (Test-Path models\fa.tzf) {
+            .\target\release\fa-en-dictation.exe version
+            .\target\release\fa-en-dictation.exe bench
+          } else {
+            Write-Host "Models are not committed; CLI model smoke tests run only when models are present."
+          }

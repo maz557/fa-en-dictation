@@ -1,0 +1,28 @@
+# یک واژهٔ فنی در هر خط؛ قالب اختیاری: واژه | شکل‌نمایش
+# Copy to hotwords.txt and edit, or use "افزودن واژه فنی" in the app.
+# هر واژه فقط یک‌بار نوشته شود (بدون توجه به بزرگی/کوچکی حروف)؛ اولین خطِ همان واژه معتبر است.
+# قالب «واژه | شکل‌نمایش» هم برای تقویت تشخیص و هم برای یکسان‌سازی نمایش استفاده می‌شود.
+
+# Plain terms (kept as written)
+Python
+API
+Hugging Face
+JSON
+Rust
+Cargo
+Windows
+Ollama
+LM Studio
+
+# Canonical pairs: term | canonical display form
+fastapi | FastAPI
+postgresql | PostgreSQL
+docker | Docker
+github | GitHub
+typescript | TypeScript
+javascript | JavaScript
+yaml | YAML
+opencode | OpenCode
+copilot | Copilot
+kubernetes | Kubernetes
+localhost | localhost

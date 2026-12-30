@@ -1,0 +1,132 @@
+//! Persistent user settings (settings.txt, plain key=value text).
+
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum LangMode {
+    Auto,
+    Fa,
+    En,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum InsertMode {
+    Paste,
+    Typing,
+    Clipboard,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Settings {
+    pub lang_mode: LangMode,
+    pub device: String,
+    /// Kept for backwards compatibility with older settings files.
+    pub autocopy: bool,
+    pub insertion: InsertMode,
+    pub beep: bool,
+    pub text_layer: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            lang_mode: LangMode::Auto,
+            device: String::new(),
+            autocopy: false,
+            insertion: InsertMode::Paste,
+            beep: true,
+            text_layer: true,
+        }
+    }
+}
+
+pub(crate) fn settings_path(root: &Path) -> PathBuf {
+    root.join("settings.txt")
+}
+
+pub(crate) fn parse_settings(text: &str) -> Settings {
+    let mut s = Settings::default();
+    for line in text.lines() {
+        if let Some((k, v)) = line.split_once('=') {
+            let v = v.trim();
+            match k.trim() {
+                "lang" => {
+                    s.lang_mode = match v {
+                        "fa" => LangMode::Fa,
+                        "en" => LangMode::En,
+                        _ => LangMode::Auto,
+                    };
+                }
+                "device" => s.device = v.to_string(),
+                "autocopy" => s.autocopy = v != "0",
+                "insert" => {
+                    s.insertion = match v {
+                        "typing" | "type" => InsertMode::Typing,
+                        "clipboard" | "copy" => InsertMode::Clipboard,
+                        _ => InsertMode::Paste,
+                    };
+                }
+                "beep" => s.beep = v != "0",
+                "text_layer" => s.text_layer = v != "0",
+                _ => {}
+            }
+        }
+    }
+    s
+}
+
+pub(crate) fn load_settings(root: &Path) -> Settings {
+    std::fs::read_to_string(settings_path(root))
+        .map(|t| parse_settings(&t))
+        .unwrap_or_default()
+}
+
+pub(crate) fn save_settings(root: &Path, s: &Settings) {
+    let lang = match s.lang_mode {
+        LangMode::Auto => "auto",
+        LangMode::Fa => "fa",
+        LangMode::En => "en",
+    };
+    let insertion = match s.insertion {
+        InsertMode::Paste => "paste",
+        InsertMode::Typing => "typing",
+        InsertMode::Clipboard => "clipboard",
+    };
+    let text = format!(
+        "lang={lang}\ndevice={}\ninsert={insertion}\nbeep={}\ntext_layer={}\n",
+        s.device.replace(['\r', '\n'], " "),
+        if s.beep { 1 } else { 0 },
+        if s.text_layer { 1 } else { 0 },
+    );
+    let _ = std::fs::write(settings_path(root), text);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_legacy_and_new_keys() {
+        let s = parse_settings("lang=en\ndevice=Micro\nautocopy=1\ninsert=typing\nbeep=0\ntext_layer=0\n");
+        assert_eq!(s.lang_mode, LangMode::En);
+        assert_eq!(s.device, "Micro");
+        assert!(s.autocopy);
+        assert_eq!(s.insertion, InsertMode::Typing);
+        assert!(!s.beep);
+        assert!(!s.text_layer);
+    }
+
+    #[test]
+    fn roundtrip_save_load() {
+        let dir = std::env::temp_dir().join(format!("fa-en-cfg-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let s = Settings { lang_mode: LangMode::Fa, device: "Dev".into(), autocopy: false, insertion: InsertMode::Clipboard, beep: false, text_layer: true };
+        save_settings(&dir, &s);
+        let got = load_settings(&dir);
+        assert_eq!(got.lang_mode, LangMode::Fa);
+        assert_eq!(got.device, "Dev");
+        assert_eq!(got.insertion, InsertMode::Clipboard);
+        assert!(!got.beep);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

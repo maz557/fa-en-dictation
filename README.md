@@ -1,0 +1,126 @@
+# fa-en-dictation
+
+**Offline Persian–English dictation for technical work on Windows** — mixed Persian/English sentences with tool names, identifiers and acronyms, aiming for **fewer manual corrections**.
+
+Native Win32 executable (~2.07 MB), no runtime, no telemetry, fully air-gappable. Built on vendored [tinyasr](https://github.com/dkaraush/tinyasr) (Apache-2.0).
+
+> Status: **v0.2.0 release candidate (local artifact; not pushed to GitHub).** This is a narrow, honest pilot build: one hold-to-talk recording path, declared insertion environment scope, failure recovery, simple technical vocabulary, and explicit out-of-scope items. Automated checks pass (18 unit tests, CLI smoke, GUI startup/single-instance smoke); **human insertion matrix G3, demand interviews G4 and positioning G5 are not yet run** — see [docs/VALIDATION_RESULTS.md](docs/VALIDATION_RESULTS.md).
+
+---
+
+## فارسی (خلاصه)
+
+**دیکتهٔ آفلاین فارسی برای متن فنی حاوی اصطلاحات انگلیسی** — سبک، بومی ویندوز، بدون runtime و بدون ارسال داده به اینترنت.
+
+- نگه داشتن `Ctrl+Alt+Space` برای صحبت، رها کردن برای درج در برنامهٔ مقصد؛ `Esc` برای لغو.
+- سه روش درج: چسباندن (Ctrl+V با بازیابی محدود کلیپ‌بورد)، تایپ یونیکد، فقط کلیپ‌بورد.
+- در صورت تغییر مقصد یا شکست درج، متن در پنل می‌ماند و دکمهٔ «کپی متن» در دسترس است؛ هیچ fallback خاموش یا درج مجدد خودکار وجود ندارد.
+- **Undo سراسری در v0.2 وجود ندارد**؛ مسیر ایمن «لغو قبل از درج + نگه‌داشتن متن + کپی دستی» است.
+- محدودهٔ هدف اعلام‌شده (نیازمند آزمون دستی): Notepad، Word، Chrome (textarea/contenteditable)، VS Code (ویرایشگر)، Telegram (فیلد پیام). ترمینال و پنجره‌های elevated خارج از محدوده‌اند. **ماتریس دستی درج هنوز اجرا نشده است.**
+- واژه‌های فنی: `hotwords.txt` یک واژه در هر خط، اختیاری `واژه | شکل‌نمایش`؛ افزودن از برنامه و بازخوانی خودکار در شروع هر ضبط. boost مشترک ۲٫۰.
+- مدل `fa` همیشه resident؛ `en-fa` فقط در صورت نیاز بارگذاری می‌شود؛ حالت دستی `tinylid` را بارگذاری نمی‌کند. جریان میکروفون قبل از ضبط آماده است و ۲۰۰ms پیش‌بافر دارد.
+- **هشدار حالت خودکار:** تشخیص زبان یک‌بار روی صدای ضبط با آستانهٔ ۰٫۶۵ انجام می‌شود. در آزمون کوچک ما روی ۴ جملهٔ انگلیسی فنیِ گفتار مصنوعی، احتمال تشخیص انگلیسی ۳۱٪–۵۸٪ بود و هر ۴ مورد به مدل فارسی مسیریابی شدند (WER خودکار ۰٫۴۵۶۵ در برابر ۰٫۱۹۵۷ با مدل انگلیسی). برای انگلیسی خالص، حالت «انگلیسی خالص» را دستی انتخاب کنید.
+- مسیریابی خودکار LID برای هر گفته در v0.2 **عرضه نشده** چون اعتبارسنجی با نمونه‌های موجود «inconclusive» بود؛ حالت Auto فعلی حفظ شده است.
+- بستن پنجره → سینی سیستم؛ راست‌کلیک → خروج. فقط یک نمونه اجرا می‌شود.
+
+راهنمای کامل: [docs/guide.md](docs/guide.md)
+
+---
+
+## English
+
+### Why this exists
+
+Small on-device Persian/English ASR is now a commodity. The job we own is narrower: **a Persian-speaking developer or technical writer dictating mixed Persian–English text with tool names, identifiers and acronyms**. Package size and offline operation are reasons to try it; **fewer manual corrections** is the reason to keep it.
+
+### What v0.2.0 includes
+
+- **One reliable recording path:** hold `Ctrl+Alt+Space` (RegisterHotKey + GetAsyncKeyState polling — no global low-level keyboard hook), release to transcribe and insert. Buttons and `Esc` cancel are also available; start is blocked until model and microphone are ready.
+- **Recording indicator:** small topmost, click-through popup shown while recording; optional beep.
+- **Insertion modes:** clipboard paste (default candidate; best-effort `CF_UNICODETEXT` save/restore only if clipboard is unchanged, never overwrites new clipboard content), Unicode `SendInput` typing, clipboard-only. Non-text clipboard formats may be lost in Paste mode; use clipboard-only if that matters.
+- **Failure detection & recovery:** explicit statuses (mic not ready, loading model, recording, processing, target changed, insertion failed), focus-change guard before and during insertion, transcript always kept in panel + Copy button. No silent fallback, no automatic re-insertion, no auto-send/command execution.
+- **No global Undo:** foreground window equality does not imply same field/caret/edit state, and character counts do not match Backspace behavior across ZWNJ/Unicode. Per-destination verified undo is backlog only.
+- **Simple technical vocabulary:** shared context boost 2.0, one term per line, optional `term | canonical` (e.g. `fastapi | FastAPI`), add-from-text box, re-read on every recording. A `hotwords.txt` entry overrides a built-in term with the same case-insensitive name; within one file the first line wins. No per-term weights contract, no per-app profiles yet.
+- **Lazy loading & latency:** `fa` resident; `en-fa` lazy-loaded on first English utterance; manual mode skips `tinylid`; mic stream open before recording with 200 ms pre-roll.
+- **Tray + single instance**, settings persisted to `settings.txt` (see `settings.example.txt`), portable ZIP, checksums, Apache-2.0 LICENSE, third-party notices.
+
+### Explicitly out of scope / not shipped in v0.2.0
+
+- Terminals and elevated windows (use clipboard-only + manual paste).
+- Global Undo, hands-free latch, autostart, installer, per-app profiles, per-term weights, auto-stop on silence, snippets, learn-from-corrections, auto-update.
+- Per-utterance LID routing: the full triage (24–30 human utterances, ≥2–3 speakers) was **not completed → inconclusive**; a screening run on 4 synthetic English sentences showed Auto misrouting all four to the Persian model (p_en 0.31–0.58 < 0.65). Per-utterance routing/sticky logic is unit-tested but gated and unshipped. Existing Auto mode (one LID pass per recording) is kept as baseline.
+- Cross-platform builds (native Win32 only).
+
+### Tested environment scope (declared for pilot)
+
+Targets: **Notepad** (baseline), **Word** (selection/AutoCorrect), **Chrome** (`textarea` and `contenteditable` separately), **VS Code editor**, **Telegram message field**. Mixed cases include ZWNJ, Persian + `snake_case`, digits, parentheses, selected-text replacement, long mixed sentence; logical character order must be checked with a human test script. **This matrix has not been executed yet**; the checklist is [docs/validation/PILOT_MATRIX.md](docs/validation/PILOT_MATRIX.md). See [docs/VALIDATION_RESULTS.md](docs/VALIDATION_RESULTS.md) for what was actually executed and what remains manual.
+
+### Quantified results (this build, 2026-12-30; synthetic fixtures + local samples)
+
+| Metric | Result |
+|---|---|
+| Exe size | 2,067,968 bytes (~2.07 MB decimal / 1.97 MiB) |
+| Model bundle | 82,189,879 bytes (~82.2 MB decimal / 78.4 MiB; 5 files, checksums in THIRD_PARTY_NOTICES.md) |
+| Portable release | ~73.2 MB ZIP / ~84.4 MB extracted (20 files); exact final byte sizes and ZIP SHA-256 are in `dist/SHA256SUMS.txt`; clean-extraction audit in VALIDATION_RESULTS.md §8 |
+| FA model load | 375 ms (final run; 281–375 ms across runs) |
+| TinyLID load | 45 ms (final run; 45–96 ms across runs) |
+| EN-FA lazy load | 259 ms (final run; 230–383 ms across runs) |
+| RSS after FA (manual mode) | 66.9 MB |
+| RSS after both models + LID | 111.1 MB (+44.2 MB, ≈66% higher than manual baseline) |
+| Warm transcription, 8.52 s Persian sample | 584 ms (final run; 395–855 ms across runs) |
+| Warm transcription, synthetic English fixtures | 189–380 ms (final run; 113–380 ms across runs) |
+| GUI startup to ready status | 972–1277 ms across final 3 runs (949–1277 ms across observed runs; warm OS cache) |
+| Unit tests | 18 passed, 0 failed |
+| Hotword bias screen (4 synthetic English fixtures, 46 words) | no-bias WER 0.1957 (9/46 edits; 7/12 term hits; 1 false insertion) → bias 1.5/2.0/3.0 and bias+canonical WER 0.0 (12/12 hits; negative sentence clean). Small TTS-only screen; formal G2 not completed |
+| LID screen | 4/4 synthetic English detected as en (p 0.31–0.58) but Auto chose fa; Auto/always-fa WER 0.4565 vs always-en 0.1957; outcome **inconclusive**, G1 not passed |
+
+Timings are single-machine local measurements and varied noticeably between runs; they are not a controlled benchmark.
+
+### Build & test
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/generate-fixtures.ps1   # needs Windows SAPI en-US voice
+cargo test --release
+cargo build --release
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-test.ps1
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/validation/run-hotwords-bias.ps1
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/validation/run-lid-triage.ps1
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/gui-smoke.ps1
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build-release.ps1
+```
+
+Models are not committed (`models/`, ~82 MB). Place `fa.tzf`, `en-fa.tzf`, `tinylid.bin`, `silero_vad.onnx`, `tinypar.tpar` in `models/` to run. Synthetic fixture WAVs are generated locally and gitignored (not redistributed). The release ZIP built by the script contains the exe + models + docs + notices and is audited to exclude `settings.txt`, `samples/`, `target/`, audio files, legacy Word guide and `.git/`.
+
+CLI modes:
+
+```
+fa-en-dictation.exe gui
+fa-en-dictation.exe live
+fa-en-dictation.exe file <wav> [--lang fa|en] [--no-hotwords] [--boost N] [--no-text-layer]
+fa-en-dictation.exe lang <wav>
+fa-en-dictation.exe bench
+```
+
+### Architecture
+
+```
+src/
+  main.rs       CLI dispatch (gui | live | file | lang | bench) and shared transcription helper
+  audio.rs      Resampler, WAV reader, cpal mono conversion
+  config.rs     settings.txt load/save (lang, device, insert, beep, text_layer)
+  hotwords.rs   parsing, bias terms, canonicalization, add_term
+  lid.rs        TinyLID wrapper, baseline threshold, gated routing policy (unit-tested, not shipped)
+  textproc.rs   conservative Persian typography normalization
+  inject.rs     clipboard get/set/guard, paste, Unicode typing, focus guard
+  gui.rs        Win32 GUI, worker (lazy models, mic pre-roll, recording path), tray, indicator
+scripts/
+  build-release.ps1, smoke-test.ps1, gui-smoke.ps1, generate-fixtures.ps1
+  validation/run-hotwords-bias.ps1, validation/run-lid-triage.ps1
+docs/
+  DEVELOPMENT_PLAN.md, VALIDATION_RESULTS.md, guide.md
+  validation/PILOT_MATRIX.md, validation/*.tsv, validation/bench_output.txt
+```
+
+Licensing and model provenance: see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Upstream license (Apache-2.0, including model files) was verified on 2026-12-30; the original local model download did not pin an upstream commit/tag, and local SHA-256 hashes identify the exact shipped uncompressed files.
+
+Development plan: [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) · Validation report: [docs/VALIDATION_RESULTS.md](docs/VALIDATION_RESULTS.md) · User guide: [docs/guide.md](docs/guide.md)

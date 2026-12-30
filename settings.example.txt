@@ -1,0 +1,5 @@
+lang=auto
+device=
+insert=paste
+beep=1
+text_layer=1

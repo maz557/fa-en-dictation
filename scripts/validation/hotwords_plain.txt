@@ -1,0 +1,12 @@
+FastAPI
+PostgreSQL
+Docker
+GitHub
+TypeScript
+API
+JSON
+YAML
+OpenCode
+Copilot
+localhost
+Kubernetes

@@ -1,0 +1,12 @@
+fastapi | FastAPI
+postgresql | PostgreSQL
+docker | Docker
+github | GitHub
+typescript | TypeScript
+api | API
+json | JSON
+yaml | YAML
+opencode | OpenCode
+copilot | Copilot
+localhost | localhost
+kubernetes | Kubernetes
