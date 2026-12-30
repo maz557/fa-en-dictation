@@ -1,21 +1,29 @@
 file	case	boost	wer	edits	words	term_hits	hypothesis
 en_tech_1.wav	no-bias	0	0.3636	4	11	2/4	We deployed the fast API service with post SQL and Docker on GitHub.
+en_tech_1.wav	bias-1.3	1.3	0	0	11	4/4	We deployed the FastAPI service with PostgreSQL and Docker on GitHub.
 en_tech_1.wav	bias-1.5	1.5	0	0	11	4/4	We deployed the FastAPI service with PostgreSQL and Docker on GitHub.
 en_tech_1.wav	bias-2.0	2	0	0	11	4/4	We deployed the FastAPI service with PostgreSQL and Docker on GitHub.
 en_tech_1.wav	bias-3.0	3	0	0	11	4/4	We deployed the FastAPI service with PostgreSQL and Docker on GitHub.
+en_tech_1.wav	bias+canonical-1.3	1.3	0	0	11	4/4	We deployed the FastAPI service with PostgreSQL and Docker on GitHub.
 en_tech_1.wav	bias+canonical-2.0	2	0	0	11	4/4	We deployed the FastAPI service with PostgreSQL and Docker on GitHub.
 en_tech_2.wav	no-bias	0	0.25	3	12	3/5	The TypeScript client calls the GitHub API and uses JSONNYAML.
+en_tech_2.wav	bias-1.3	1.3	0	0	12	5/5	The TypeScript client calls the GitHub API and uses JSON and YAML.
 en_tech_2.wav	bias-1.5	1.5	0	0	12	5/5	The TypeScript client calls the GitHub API and uses JSON and YAML.
 en_tech_2.wav	bias-2.0	2	0	0	12	5/5	The TypeScript client calls the GitHub API and uses JSON and YAML.
 en_tech_2.wav	bias-3.0	3	0	0	12	5/5	The TypeScript client calls the GitHub API and uses JSON and YAML.
+en_tech_2.wav	bias+canonical-1.3	1.3	0	0	12	5/5	The TypeScript client calls the GitHub API and uses JSON and YAML.
 en_tech_2.wav	bias+canonical-2.0	2	0	0	12	5/5	The TypeScript client calls the GitHub API and uses JSON and YAML.
 en_tech_3.wav	no-bias	0	0.1818	2	11	2/3	Please check open code and Copilot on localhost before running the tests.
+en_tech_3.wav	bias-1.3	1.3	0	0	11	3/3	Please check OpenCode and Copilot on localhost before running the tests.
 en_tech_3.wav	bias-1.5	1.5	0	0	11	3/3	Please check OpenCode and Copilot on localhost before running the tests.
 en_tech_3.wav	bias-2.0	2	0	0	11	3/3	Please check OpenCode and Copilot on localhost before running the tests.
 en_tech_3.wav	bias-3.0	3	0	0	11	3/3	Please check OpenCode and Copilot on Localhost before running the tests.
+en_tech_3.wav	bias+canonical-1.3	1.3	0	0	11	3/3	Please check OpenCode and Copilot on localhost before running the tests.
 en_tech_3.wav	bias+canonical-2.0	2	0	0	11	3/3	Please check OpenCode and Copilot on localhost before running the tests.
 en_negative.wav	no-bias	0	0	0	12	0/0	The weather is nice today and we will walk in the park.
+en_negative.wav	bias-1.3	1.3	0	0	12	0/0	The weather is nice today and we will walk in the park.
 en_negative.wav	bias-1.5	1.5	0	0	12	0/0	The weather is nice today and we will walk in the park.
 en_negative.wav	bias-2.0	2	0	0	12	0/0	The weather is nice today and we will walk in the park.
 en_negative.wav	bias-3.0	3	0	0	12	0/0	The weather is nice today and we will walk in the park.
+en_negative.wav	bias+canonical-1.3	1.3	0	0	12	0/0	The weather is nice today and we will walk in the park.
 en_negative.wav	bias+canonical-2.0	2	0	0	12	0/0	The weather is nice today and we will walk in the park.

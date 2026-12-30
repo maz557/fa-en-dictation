@@ -60,9 +60,11 @@ foreach ($file in $refs.Keys) {
   $wav = Join-Path $root "fixtures\bench\$file"
   $cases = @(
     @{ name = "no-bias"; boost = 0.0; hw = $plain },
+    @{ name = "bias-1.3"; boost = 1.3; hw = $plain },
     @{ name = "bias-1.5"; boost = 1.5; hw = $plain },
     @{ name = "bias-2.0"; boost = 2.0; hw = $plain },
     @{ name = "bias-3.0"; boost = 3.0; hw = $plain },
+    @{ name = "bias+canonical-1.3"; boost = 1.3; hw = $canon },
     @{ name = "bias+canonical-2.0"; boost = 2.0; hw = $canon }
   )
   foreach ($c in $cases) {
@@ -85,7 +87,7 @@ foreach ($file in $refs.Keys) {
 }
 $rows | Set-Content -Encoding utf8 (Join-Path $outDir "hotwords_bias_results.tsv")
 Write-Output (@("case","wer","edits","terms","false_insertions") -join $TAB)
-foreach ($k in @("no-bias","bias-1.5","bias-2.0","bias-3.0","bias+canonical-2.0")) {
+foreach ($k in @("no-bias","bias-1.3","bias-1.5","bias-2.0","bias-3.0","bias+canonical-1.3","bias+canonical-2.0")) {
   $t = $total[$k]
   $wer = [Math]::Round($t.edits / $t.words, 4)
   Write-Output (@($k, $wer, "$($t.edits)/$($t.words)", "$($t.hits)/$($t.expected)", $t.false) -join $TAB)

@@ -9,13 +9,14 @@ use std::thread;
 use std::time::Duration;
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use tinyasr::Models;
+use tinyasr::{Event, Models, Options, Session};
 
 use crate::config::{InsertMode, LangMode, Settings, load_settings, save_settings};
-use crate::hotwords::{add_term, load_hotwords};
+use crate::hotwords::{Hotword, add_term, bias_terms, load_hotwords};
 use crate::{
-    Resampler, SAMPLE_RATE, detect_lang, foreground_window, insert_text, load_en, load_fa, load_lid,
-    set_clipboard_text, to_mono, transcribe_utterance,
+    HOTWORD_BOOST, Resampler, SAMPLE_RATE, apply_output_layers, detect_lang, foreground_window,
+    insert_text, join_words, load_en, load_fa, load_lid, set_clipboard_text, to_mono,
+    transcribe_utterance,
 };
 
 struct Status {
@@ -23,6 +24,7 @@ struct Status {
     model: String,
     lid: String,
     committed: String,
+    live: String,
     error: String,
     notice: String,
 }
@@ -57,6 +59,7 @@ impl Shared {
                 model: "—".into(),
                 lid: "—".into(),
                 committed: String::new(),
+                live: String::new(),
                 error: String::new(),
                 notice: String::new(),
             }),
@@ -131,13 +134,30 @@ fn append_committed(prior: &str, new_text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::append_committed;
+    use super::{PreviewText, append_committed};
 
     #[test]
     fn committed_transcript_appends_without_losing_prior_text() {
         assert_eq!(append_committed("", "اول"), "اول");
         assert_eq!(append_committed("اول", ""), "اول");
         assert_eq!(append_committed("اول", "دوم"), "اول\nدوم");
+    }
+
+    #[test]
+    fn live_preview_combines_commits_and_partial_and_canonicalizes() {
+        use tinyasr::{Event, Word};
+        let w = |text: &str| Word { text: text.to_string(), start: 0.0, end: 0.0, join: false };
+        let hw = vec![crate::hotwords::Hotword { term: "fastapi".into(), canonical: Some("FastAPI".into()) }];
+        let mut pt = PreviewText::new(hw, false);
+        let ev1 = vec![Event::Partial { open: vec![w("fast"), w("api")], tail: vec![w("server")] }];
+        assert_eq!(pt.apply(ev1).as_deref(), Some("fast api server"));
+        let ev2 = vec![
+            Event::Commit(vec![w("fastapi")]),
+            Event::Partial { open: vec![w("works")], tail: vec![] },
+        ];
+        assert_eq!(pt.apply(ev2).as_deref(), Some("FastAPI works"));
+        let ev3 = vec![Event::Partial { open: vec![w("works")], tail: vec![] }];
+        assert_eq!(pt.apply(ev3), None);
     }
 }
 
@@ -167,6 +187,101 @@ fn drain_mic(mic: &mut Mic, rs: &mut Resampler) -> (Vec<f32>, bool) {
         }
     }
     (out, disconnected)
+}
+
+/// Text state of the live preview: final words from the streaming session plus its open tail.
+struct PreviewText {
+    hotwords: Vec<Hotword>,
+    text_layer: bool,
+    committed: String,
+    partial: String,
+    last_published: String,
+}
+
+impl PreviewText {
+    fn new(hotwords: Vec<Hotword>, text_layer: bool) -> Self {
+        Self {
+            hotwords,
+            text_layer,
+            committed: String::new(),
+            partial: String::new(),
+            last_published: String::new(),
+        }
+    }
+
+    fn apply(&mut self, events: Vec<Event>) -> Option<String> {
+        let mut changed = false;
+        for ev in events {
+            match ev {
+                Event::Commit(words) => {
+                    let line = join_words(&words);
+                    if !line.trim().is_empty() {
+                        if !self.committed.is_empty() {
+                            self.committed.push(' ');
+                        }
+                        self.committed.push_str(&line);
+                        changed = true;
+                    }
+                }
+                Event::Partial { open, tail } => {
+                    let mut all = open;
+                    all.extend(tail);
+                    let line = join_words(&all);
+                    if line != self.partial {
+                        self.partial = line;
+                        changed = true;
+                    }
+                }
+                Event::Replace(_) | Event::Eou { .. } => {}
+            }
+        }
+        if !changed {
+            return None;
+        }
+        let raw = if self.partial.is_empty() {
+            self.committed.clone()
+        } else if self.committed.is_empty() {
+            self.partial.clone()
+        } else {
+            format!("{} {}", self.committed, self.partial)
+        };
+        let text = apply_output_layers(&raw, self.text_layer, &self.hotwords);
+        if text == self.last_published {
+            None
+        } else {
+            self.last_published = text.clone();
+            Some(text)
+        }
+    }
+}
+
+/// Streaming tinyasr Session used only for the live preview; the final text still comes from the
+/// batch full-context pass when recording stops.
+struct PreviewState<'m> {
+    sess: Session<'m>,
+    text: PreviewText,
+}
+
+impl<'m> PreviewState<'m> {
+    fn new(model: &'m Models, lang: &str, hotwords: Vec<Hotword>, text_layer: bool) -> Result<Self, String> {
+        let mut sess = Session::new(model, lang, Options { low_cpu: true, ..Default::default() })?;
+        if !hotwords.is_empty() && HOTWORD_BOOST > 0.0 {
+            let terms = bias_terms(&hotwords);
+            let refs: Vec<&str> = terms.iter().map(|s| s.as_str()).collect();
+            sess.set_context_phrases(&refs, HOTWORD_BOOST);
+        }
+        Ok(Self { sess, text: PreviewText::new(hotwords, text_layer) })
+    }
+
+    fn push(&mut self, shared: &Shared, audio: &[f32]) {
+        if audio.is_empty() {
+            return;
+        }
+        let events = self.sess.push(audio);
+        if let Some(text) = self.text.apply(events) {
+            shared.status.lock().unwrap().live = text;
+        }
+    }
 }
 
 fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Settings) {
@@ -259,9 +374,50 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
             st.phase = "در حال ضبط...".into();
             st.error.clear();
             st.notice.clear();
+            st.live.clear();
         }
         beep(settings.beep, true);
+        let hw = load_hotwords(&root);
         let mut buffer: Vec<f32> = pre_roll.drain(..).collect();
+
+        // Live preview: manual modes use their model; Auto previews with the resident Persian
+        // model, while the final language is still decided once by TinyLID after recording.
+        let preview_lang = match settings.lang_mode {
+            LangMode::Fa => Some("fa"),
+            LangMode::En => Some("en"),
+            LangMode::Auto => Some("fa"),
+        };
+        if preview_lang == Some("en") && en.is_none() {
+            set_phase(&shared, "در حال بارگذاری مدل انگلیسی...");
+            match load_en(&dir) {
+                Ok(m) => en = Some(m),
+                Err(e) => {
+                    beep(settings.beep, false);
+                    shared.recording.store(false, Ordering::SeqCst);
+                    shared.running.store(false, Ordering::SeqCst);
+                    set_error(&shared, "آماده", format!("مدل انگلیسی: {e}"));
+                    continue;
+                }
+            }
+        }
+        let mut preview: Option<PreviewState<'_>> = match preview_lang {
+            Some(code) => {
+                let model: &Models = if code == "en" { en.as_ref().unwrap() } else { &fa };
+                match PreviewState::new(model, code, hw.clone(), settings.text_layer) {
+                    Ok(p) => Some(p),
+                    Err(e) => {
+                        eprintln!("[preview] {e}");
+                        None
+                    }
+                }
+            }
+            None => None,
+        };
+        set_phase(&shared, "در حال ضبط...");
+        if let Some(p) = preview.as_mut() {
+            p.push(&shared, &buffer);
+        }
+        let mut fed = buffer.len();
         let mut stream_error: Option<String> = None;
 
         loop {
@@ -270,7 +426,15 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
             }
             if let (Some(m), Some(r)) = (mic.as_mut(), rs.as_mut()) {
                 match m.rx.recv_timeout(Duration::from_millis(20)) {
-                    Ok(chunk) => buffer.extend(r.push(&chunk)),
+                    Ok(chunk) => {
+                        buffer.extend(r.push(&chunk));
+                        if let Some(p) = preview.as_mut() {
+                            if buffer.len() > fed {
+                                p.push(&shared, &buffer[fed..]);
+                                fed = buffer.len();
+                            }
+                        }
+                    }
                     Err(mpsc::RecvTimeoutError::Timeout) => {}
                     Err(mpsc::RecvTimeoutError::Disconnected) => {
                         stream_error = Some("اتصال میکروفون قطع شد".into());
@@ -290,6 +454,7 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
                 rs = None;
             }
         }
+        drop(preview);
         shared.recording.store(false, Ordering::SeqCst);
         beep(settings.beep, false);
         if let Some(e) = stream_error {
@@ -304,6 +469,7 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
                 st.phase = "آماده".into();
                 st.notice = "ضبط لغو شد؛ متن جدیدی درج نشد".into();
                 st.committed = prior_committed;
+                st.live.clear();
             }
             shared.running.store(false, Ordering::SeqCst);
             continue;
@@ -316,6 +482,7 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
                 st.phase = "آماده".into();
                 st.notice = "صدای کافی ضبط نشد".into();
                 st.committed = prior_committed;
+                st.live.clear();
             }
             shared.running.store(false, Ordering::SeqCst);
             continue;
@@ -331,6 +498,7 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
                     match load_lid(&dir) {
                         Ok(m) => lid = Some(m),
                         Err(e) => {
+                            shared.status.lock().unwrap().live.clear();
                             set_error(&shared, "آماده", format!("تشخیص زبان: {e}"));
                             shared.running.store(false, Ordering::SeqCst);
                             continue;
@@ -359,6 +527,7 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
             match load_en(&dir) {
                 Ok(m) => en = Some(m),
                 Err(e) => {
+                    shared.status.lock().unwrap().live.clear();
                     set_error(&shared, "آماده", format!("مدل انگلیسی: {e}"));
                     shared.running.store(false, Ordering::SeqCst);
                     continue;
@@ -372,11 +541,10 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
         }
         set_phase(&shared, "در حال پردازش...");
 
-        let hw = load_hotwords(&root);
         let result = {
             let model: &mut Models = if is_en { en.as_mut().unwrap() } else { &mut fa };
             let code = if is_en { "en" } else { "fa" };
-            transcribe_utterance(model, code, &buffer, &hw, 2.0, settings.text_layer)
+            transcribe_utterance(model, code, &buffer, &hw, HOTWORD_BOOST, settings.text_layer)
         };
 
         match result {
@@ -385,6 +553,7 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
                 {
                     let mut st = shared.status.lock().unwrap();
                     st.committed = combined;
+                    st.live.clear();
                 }
                 if new_text.trim().is_empty() {
                     set_notice(&shared, "متنی تشخیص داده نشد");
@@ -409,6 +578,7 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
                 }
             }
             Err(e) => {
+                shared.status.lock().unwrap().live.clear();
                 set_error(&shared, "آماده", format!("پردازش: {e}"));
             }
         }
@@ -439,6 +609,8 @@ mod win {
     #[repr(C)]
     pub struct POINT { pub x: i32, pub y: i32 }
     #[repr(C)]
+    pub struct RECT { pub left: i32, pub top: i32, pub right: i32, pub bottom: i32 }
+    #[repr(C)]
     pub struct MSG {
         pub hwnd: HWND, pub message: u32, pub wparam: usize, pub lparam: isize,
         pub time: u32, pub pt: POINT,
@@ -467,6 +639,7 @@ mod win {
     unsafe extern "system" {
         pub fn RegisterClassExW(class: *const WNDCLASSEXW) -> u16;
         pub fn CreateWindowExW(ex: u32, class: *const u16, title: *const u16, style: u32, x: i32, y: i32, w: i32, h: i32, parent: HWND, menu: HMENU, inst: HINSTANCE, param: *mut c_void) -> HWND;
+        pub fn AdjustWindowRectEx(rect: *mut RECT, style: u32, menu: i32, ex_style: u32) -> i32;
         pub fn ShowWindow(hwnd: HWND, cmd: i32) -> i32;
         pub fn SetForegroundWindow(hwnd: HWND) -> i32;
         pub fn UpdateWindow(hwnd: HWND);
@@ -607,6 +780,8 @@ const HELP_TEXT: &str = "راهنمای سریع — دیکتهٔ فارسی-ا�
 ۳. برای صحبت، در برنامهٔ مقصد میانبر Ctrl+Alt+Space را نگه دارید و رها کنید.
    با دکمهٔ «شروع دیکته» هم می‌توانید ضبط را شروع/توقف کنید.
    Esc در حین ضبط، ضبط را لغو می‌کند.
+   متن در حین ضبط به‌صورت زنده در پنل اضافه می‌شود و پس از رها کردن کلید، خروجی نهایی جای آن را می‌گیرد.
+   در حالت «خودکار»، پیش‌نمایش زنده با مدل فارسی است و تشخیص زبان/خروجی نهایی همچنان یک‌بار پس از پایان ضبط انجام می‌شود.
 
 ۴. وضعیت‌ها:
    «میکروفون آماده نیست»، «در حال بارگذاری مدل...»، «در حال ضبط...»، «در حال پردازش...»، «مقصد تغییر کرد».
@@ -797,6 +972,7 @@ fn on_clear() {
     if let Some(shared) = SHARED.get() {
         let mut st = shared.status.lock().unwrap();
         st.committed.clear();
+        st.live.clear();
         st.notice.clear();
     }
 }
@@ -955,9 +1131,9 @@ fn on_timer() {
 
 fn refresh() {
     let (Some(ui), Some(shared)) = (UI.get(), SHARED.get()) else { return; };
-    let (phase, model, lid, committed, error, notice) = {
+    let (phase, model, lid, committed, live, error, notice) = {
         let st = shared.status.lock().unwrap();
-        (st.phase.clone(), st.model.clone(), st.lid.clone(), st.committed.clone(), st.error.clone(), st.notice.clone())
+        (st.phase.clone(), st.model.clone(), st.lid.clone(), st.committed.clone(), st.live.clone(), st.error.clone(), st.notice.clone())
     };
     let running = shared.running.load(Ordering::SeqCst);
     let status_line = if !error.is_empty() {
@@ -968,7 +1144,7 @@ fn refresh() {
         format!("وضعیت: {phase}")
     };
     let info_line = format!("مدل: {model}   •   زبان: {lid}");
-    let text = committed.clone();
+    let text = if live.is_empty() { committed } else { append_committed(&committed, &live) };
     let mut last = ui.last.lock().unwrap();
     unsafe {
         if last.status != status_line {
@@ -1144,7 +1320,13 @@ pub(crate) fn run(model_dir: &Path, cwd: &Path) {
 
         let title = wide(&format!("دیکتهٔ فارسی-انگلیسی — TinyASR v{}", env!("CARGO_PKG_VERSION")));
         let style = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE;
-        let main = CreateWindowExW(0, class_name.as_ptr(), title.as_ptr(), style, sc.v(70), sc.v(50), sc.v(840), sc.v(660), std::ptr::null_mut(), std::ptr::null_mut(), inst, std::ptr::null_mut());
+        // Children are laid out in client coordinates (840x660 logical); size the outer window
+        // with AdjustWindowRectEx so the bottom hint row is not clipped by the title bar/frame.
+        let mut frame = RECT { left: 0, top: 0, right: sc.v(840), bottom: sc.v(660) };
+        let _ = AdjustWindowRectEx(&mut frame, style, 0, 0);
+        let frame_w = frame.right - frame.left;
+        let frame_h = frame.bottom - frame.top;
+        let main = CreateWindowExW(0, class_name.as_ptr(), title.as_ptr(), style, sc.v(70), sc.v(50), frame_w, frame_h, std::ptr::null_mut(), std::ptr::null_mut(), inst, std::ptr::null_mut());
 
         let font = CreateFontW(-sc.v(15), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, wide("Segoe UI").as_ptr());
         let font_bold = CreateFontW(-sc.v(15), 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 5, 0, wide("Segoe UI").as_ptr());
@@ -1199,7 +1381,7 @@ pub(crate) fn run(model_dir: &Path, cwd: &Path) {
         let _btn_copy = mk("BUTTON", "کپی متن", WS_TABSTOP, 0, 172, 572, 96, 30, ID_COPY);
         let btn_clear = mk("BUTTON", "پاک کردن", WS_TABSTOP, 0, 278, 572, 96, 30, ID_CLEAR);
         let _btn_help = mk("BUTTON", "راهنما (F1)", WS_TABSTOP, 0, 384, 572, 100, 30, ID_HELP);
-        let lbl_hint = mk("STATIC", "نگه داشتن Ctrl+Alt+Space برای صحبت • رها کردن = درج در برنامهٔ مقصد • Esc = لغو • بستن پنجره = سینی سیستم", SS_NOPREFIX, WS_EX_RTLREADING, 12, 612, 808, 22, 0);
+        let lbl_hint = mk("STATIC", "نگه داشتن Ctrl+Alt+Space = صحبت • رها کردن = درج • Esc = لغو • بستن پنجره = سینی سیستم", SS_NOPREFIX, WS_EX_RTLREADING, 12, 610, 808, 24, 0);
         let _ = (lbl_insert, btn_hot, btn_add, lbl_hint);
 
         for opt in LANG_OPTIONS {

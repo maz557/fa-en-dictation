@@ -16,9 +16,9 @@ This report records **what was actually executed** in the build environment, wit
 
 | Area | Status | Evidence |
 |---|---|---|
-| Unit tests | **PASS** | 18 passed, 0 failed (`cargo test --release`) |
+| Unit tests | **PASS** | 19 passed, 0 failed (`cargo test --release`) |
 | Headless CLI smoke | **PASS** | `scripts/smoke-test.ps1` → `SMOKE_OK` |
-| GUI startup / ready / single-instance smoke | **PASS** | Final build 3/3 runs, ready in 0.97–1.28 s (0.95–1.28 s across all observed runs); second instance exited 0, first stayed alive |
+| GUI startup / ready / single-instance smoke | **PASS** | Final build 3/3 runs, ready in 0.97–1.14 s (0.95–1.28 s across observed runs); second instance exited 0, first stayed alive |
 | Hotword bias (screening) | **POSITIVE SIGNAL — formal G2 not completed** | 4 synthetic English fixtures, 46 reference words; see §5 |
 | LID triage (G1) | **INCONCLUSIVE / not passed** | Only 3 local utterances + 4 synthetic TTS utterances; full protocol 24–30 human utterances not met; see §6 |
 | Insertion matrix (G3) | **NOT RUN** | Requires human desktop test; checklist in `PILOT_MATRIX.md` |
@@ -27,7 +27,7 @@ This report records **what was actually executed** in the build environment, wit
 
 ## 3. Build artifacts and provenance
 
-- Release executable: **2,067,968 bytes** (~2.07 MB decimal / 1.97 MiB), single native exe, no runtime.
+- Release executable: **2,105,344 bytes** (~2.11 MB decimal / 2.01 MiB), single native exe, no runtime.
 - Model bundle (5 files, not committed to git): **82,189,879 bytes** (~82.2 MB decimal / 78.4 MiB).
 - Upstream license check (2026-12-30): tinyasr GitHub README and Hugging Face model card state Apache-2.0 **including model files**; upstream changed GPL-3.0-or-later → Apache-2.0 on 2026-12-29 (commit `ded454fb883c967cbb970a866170ada4b7f85fc9`). See `THIRD_PARTY_NOTICES.md`.
 - Provenance limitation: the original model download did not pin an upstream commit/tag, and local files are uncompressed while upstream publishes gzip. Local SHA-256 hashes in `THIRD_PARTY_NOTICES.md` identify the exact shipped files.
@@ -40,7 +40,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-test.ps1
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/gui-smoke.ps1
 ```
 
-Unit tests (18): audio WAV read/reject/resampling (4: `wav_reader_reads_pcm16`, `wav_reader_rejects_garbage`, `resampler_16k_is_passthrough_length`, `resampler_48k_to_16k_about_third`); config legacy parse + save/load roundtrip (2); hotword parse, boundary canonicalization ×2, idempotent add, file-entry override of a built-in term (5); Windows `INPUT` layout + clipboard roundtrip (2); LID default/threshold routing + sticky two-signal rule (2); Persian normalization/ZWNJ + digits (2); GUI transcript append (1).
+Unit tests (19): audio WAV read/reject/resampling (4: `wav_reader_reads_pcm16`, `wav_reader_rejects_garbage`, `resampler_16k_is_passthrough_length`, `resampler_48k_to_16k_about_third`); config legacy parse + save/load roundtrip (2); hotword parse, boundary canonicalization ×2, idempotent add, file-entry override of a built-in term (5); Windows `INPUT` layout + clipboard roundtrip (2); LID default/threshold routing + sticky two-signal rule (2); Persian normalization/ZWNJ + digits (2); GUI transcript append and live-preview commit/partial/canonicalization (2).
 
 Smoke test checks: `version`; synthetic `en_tech_1.wav` with bias contains FastAPI, PostgreSQL, GitHub; negative sentence with `--no-hotwords` stays clean; when local (gitignored) samples exist, Persian `fa_0.wav` LID=fa and non-empty transcript + clipboard marker, and `en_0_16k.wav` LID=en. Result: **`SMOKE_OK`**.
 
@@ -48,11 +48,11 @@ GUI smoke (`scripts/gui-smoke.ps1`) polls the real Win32 window until the status
 
 | Run | Time to window | Time to ready | Second instance | First instance alive |
 |---|---:|---:|---|---|
-| 1 | 551 ms | 972 ms | exit 0 | yes |
-| 2 | 591 ms | 1004 ms | exit 0 | yes |
-| 3 | 880 ms | 1277 ms | exit 0 | yes |
+| 1 | 790 ms | 1139 ms | exit 0 | yes |
+| 2 | 642 ms | 1050 ms | exit 0 | yes |
+| 3 | 660 ms | 972 ms | exit 0 | yes |
 
-Across this build's 3 runs and earlier runs during the day (different builds of the same code path plus the hotword merge fix), observed startup was roughly 551–880 ms to window and 949–1277 ms to ready.
+Across this build's 3 runs and earlier runs during the day (different builds of the same code path plus the hotword merge fix and live-preview/window-layout fixes), observed startup was roughly 551–880 ms to window and 949–1277 ms to ready.
 
 Notes: warm OS file cache, one machine; “ready” means window shown, FA model loaded, microphone stream opened and status refreshed — not a disk-cold boot measurement. The tray menu and actual dictation are manual (see `PILOT_MATRIX.md`).
 
@@ -70,14 +70,18 @@ Protocol reference: plan §8.2. Script: `scripts/validation/run-hotwords-bias.ps
 | State | WER (edits/words) | Term hits | False insertions |
 |---|---:|---:|---:|
 | no-bias | 0.1957 (9/46) | 7/12 | 1 (standalone “API” inside “fast API” on en_tech_1) |
+| bias boost 1.3 (shipped) | 0.0000 (0/46) | 12/12 | 0 |
 | bias boost 1.5 | 0.0000 (0/46) | 12/12 | 0 |
 | bias boost 2.0 | 0.0000 (0/46) | 12/12 | 0 |
 | bias boost 3.0 | 0.0000 (0/46) | 12/12 | 0 (note: en_tech_3 produces “Localhost” capitalized) |
+| bias 1.3 + canonical list | 0.0000 (0/46) | 12/12 | 0 |
 | bias 2.0 + canonical list | 0.0000 (0/46) | 12/12 | 0 |
 
 Observed relative WER error reduction vs no-bias: **100%** on this sample (9 → 0 edits), negative sentence unchanged at all boosts. Per-row hypotheses are in `validation/hotwords_bias_results.tsv`. The harness disables built-in default hotwords (`DICTATE_NO_DEFAULT_HOTWORDS=1`) to isolate the tested file's plain vs canonical lists; in normal app use a file entry now overrides a built-in term with the same case-insensitive name (unit-tested), so `fastapi | FastAPI` is not silently ignored.
 
-**Limitations that block a formal G2 claim:** n=4 synthetic sentences from one TTS voice, 46 reference words, 12 terms (not the planned 20-term human screen), no Persian or mixed-language speech, no human manual-correction counts, templated/known term list, all boosts 1.5–3.0 tied, and plain bias vs bias+canonicalization tied. This is a strong **screening signal** for the technical-vocabulary path, not a general accuracy claim or proof of G2.
+**Over-biasing probe and shipped mitigation (30 Dec 2026):** the user reported repeated “Windows” in real English dictation. Synthetic probes with the previous default hotwords could not reproduce the repetition, but an isolated probe with `Windows` in the hotword list found over-biasing on a truncated 1.5 s negative phrase (`en_neg_first1_5s.wav`, human/TTS concatenation, not a formal fixture): boost 2.0 and 1.5 produced “The weather is nice today and windows.”, while boost 1.3 kept “The weather is nice today and water.” (also clean at 1.0/0.5/0). With `Windows` in the list, synthetic Windows sentences still decoded normally at all tested boosts (“Windows 11.”, “I installed Windows on this computer.”). **Action taken:** shipped shared boost lowered from 2.0 to the tinyasr upstream default **1.3**, and `Windows` removed from built-in `DEFAULT_HOTWORDS` and `hotwords.example.txt` (the models decode it correctly at boost 0). The real-mic repeated-Windows event was not reproduced or root-caused; both mitigations are evidence-supported but user retest with real microphone is required.
+
+**Limitations that block a formal G2 claim:** n=4 synthetic sentences from one TTS voice, 46 reference words, 12 terms (not the planned 20-term human screen), no Persian or mixed-language speech, no human manual-correction counts, templated/known term list, all boosts 1.3–3.0 tied, and plain bias vs bias+canonicalization tied. This is a strong **screening signal** for the technical-vocabulary path, not a general accuracy claim or proof of G2.
 
 ## 6. LID triage screen (G1: inconclusive)
 
@@ -115,27 +119,33 @@ Final `bench` run on the environment above (raw UTF-8 output in `validation/benc
 
 | Metric | Final run | Observed across runs |
 |---|---:|---:|
-| Exe bytes | 2,067,968 | — |
+| Exe bytes | 2,105,344 | — |
 | Model bundle bytes | 82,189,879 | — |
-| FA model load | 375.2 ms | 281–375 ms |
-| TinyLID load | 44.9 ms | 45–96 ms |
-| EN-FA model lazy load | 258.7 ms | 230–383 ms |
-| RSS after FA only | 66.9 MB | 66.6–66.9 MB |
-| RSS after FA + EN-FA + LID | 111.1 MB (+44.2 MB, ≈66% higher) | 111.0–111.4 MB |
-| Warm transcription, fa_0.wav (8.52 s audio) | 584.3 ms | 395–855 ms |
-| Warm transcription, fa_1.wav (3.28 s audio) | 391.1 ms | 160–434 ms |
-| Warm transcription, en_0_16k.wav (5.86 s audio) | 300.3 ms | 170–376 ms |
-| Warm transcription, synthetic fixtures (3.49–5.84 s audio) | 188.8–379.9 ms | 113–380 ms |
-| GUI time-to-window (final 3 runs) | 551–880 ms | 551–880 ms |
-| GUI time-to-ready (final 3 runs) | 972–1277 ms | 949–1277 ms |
+| FA model load | 429.7 ms | 282–476 ms |
+| TinyLID load | 46.4 ms | 45–96 ms |
+| EN-FA model lazy load | 380.2 ms | 230–380 ms |
+| RSS after FA only | 66.6 MB | 66.6–66.9 MB |
+| RSS after FA + EN-FA + LID | 111.1 MB (+44.5 MB, ≈67% higher) | 111.0–111.4 MB |
+| Warm transcription, fa_0.wav (8.52 s audio) | 725.3 ms | 395–855 ms |
+| Warm transcription, fa_1.wav (3.28 s audio) | 393.9 ms | 160–434 ms |
+| Warm transcription, en_0_16k.wav (5.86 s audio) | 423.2 ms | 170–424 ms |
+| Warm transcription, synthetic fixtures (3.49–5.84 s audio) | 193.6–423.9 ms | 113–424 ms |
+| GUI time-to-window (final 3 runs) | 642–790 ms | 551–880 ms |
+| GUI time-to-ready (final 3 runs) | 972–1139 ms | 949–1277 ms |
 
 Key-release-to-insertion latency, actual microphone capture quality, and insertion behavior were **not measured** (no automated mic loopback / human session).
+
+### UX fixes verification (window hint, live preview, repeated-Windows mitigation)
+
+- **Window hint layout:** main window outer size is now derived from the 840×660 logical client area with `AdjustWindowRectEx`. On the final build measured in the test environment (150% display scale): outer window 1282×1046 at (105,75), client area **1260×990** (= 840×660 × 1.5), bottom hint control at screen y 1035–1071 while window bottom is 1121 — fully inside with a 50 px margin. Screenshot inspection confirmed the complete hint text is visible. Before the fix, the outer window was 1260×990 physical for an 840×660 logical request, leaving a client height of only ~621 logical px (non-client caption/frame consumed ~39 logical px), which clipped the hint row at logical y 612–634.
+- **Live preview:** `PreviewText` unit test covers commit/partial merge and hotword canonicalization. Dev command `fa-en-dictation.exe stream <wav> [fa|en] [low|full] [boost]` times the same streaming `Session` used for the GUI preview (low CPU). On the final build, 5.43 s English technical fixture `en_tech_1.wav`: low mode wall **1801.5 ms** (RTF 0.331, max push 183.5 ms; earlier run 1109.6 ms/RTF 0.204), full mode 2311.5 ms (RTF 0.425); partial events updated before the final commit and matched the reference sentence after commit. On the 8.52 s Persian sample `fa_0.wav`: low mode wall **6964.8 ms** (RTF 0.817, max push 524.8 ms) — the preview keeps up on this machine but can lag/stall noticeably. The GUI worker drops the preview session before the batch pass; the batch pass remains the authoritative final text. Real-microphone GUI preview and release-to-insert latency were not automated and remain manual checks.
+- **Repeated "Windows" mitigation:** see §5. Shipped boost 1.3 + `Windows` removed from built-in/example hotwords; user must retest with their real microphone and remove any local `Windows` line from their own `hotwords.txt` if they want the full mitigation.
 
 ## 8. Clean portable extraction and release audit
 
 **PASS.** Built by `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build-release.ps1` as `dist/fa-en-dictation-v0.2.0-win-x64.zip`. Because embedding the ZIP's own hash inside the ZIP would change the hash, the outer ZIP SHA-256 is written next to it in `dist/SHA256SUMS.txt`; every file inside the ZIP is hashed in the inner `SHA256SUMS.txt`.
 
-- **Artifacts:** executable 2,067,968 bytes; model bundle 82,189,879 bytes (5 files); extracted tree ≈ 84.4 MB (≈ 80.5 MiB, 20 files); ZIP ≈ 73.2 MB. (Exact final byte sizes and SHA-256 of the rebuilt ZIP are in `dist/SHA256SUMS.txt`.)
+- **Artifacts:** executable 2,105,344 bytes; model bundle 82,189,879 bytes (5 files); extracted tree ≈ 84.4 MB (≈ 80.5 MiB, 20 files); ZIP ≈ 73.2 MB. (Exact final byte sizes and SHA-256 of the rebuilt ZIP are in `dist/SHA256SUMS.txt`.)
 - **Contents:** exe, 5 model files, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`, `hotwords.txt` (the shipped example, not the author's local file), `settings.example.txt`, `docs/guide.md`, `docs/DEVELOPMENT_PLAN.md`, `docs/VALIDATION_RESULTS.md`, and `docs/validation/` (PILOT_MATRIX.md, both result TSVs, bench_output.txt).
 - **Archive audit:** no `settings.txt`, personal `hotwords.txt`, `samples/`, `target/`, `.git/`, audio or legacy `.docx` files in the ZIP. Inner file hashes verified 19/19 OK, 0 bad.
 - **Clean extraction test:** extracted the ZIP with `Expand-Archive` into a fresh directory under `%TEMP%` and, with the extracted folder as working directory:
@@ -151,6 +161,8 @@ Key-release-to-insertion latency, actual microphone capture quality, and inserti
 - **LID confirmation (60–90 utterances, 6–8 new speakers):** NOT RUN (only relevant if G1 becomes promising).
 - **Fresh clean Windows VM test, installer, code signing:** not done; release is a portable ZIP.
 - **Automated tests for GUI injection paths:** `inject.rs` has unit tests for Win32 layout/clipboard and focus checks in code, but end-to-end insertion into third-party apps was not automated.
+- **Real-microphone GUI live preview and repeated-"Windows" retest:** streaming Session events were tested on WAV files (`stream` subcommand) and preview text merging is unit-tested, but real-mic GUI preview, release-to-insertion latency with preview active, and the reported repeated-Windows scenario need a human microphone retest. Window layout was measured at 150% display scale only.
+- **Existing local hotwords files:** the rebuilt release `hotwords.txt` and `hotwords.example.txt` no longer include `Windows`, but any user-edited local `hotwords.txt` that still contains `Windows` keeps it as a hotword (now at boost 1.3).
 
 ## 10. Reproduction
 
@@ -162,6 +174,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-test.ps1
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/validation/run-hotwords-bias.ps1
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/validation/run-lid-triage.ps1
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/gui-smoke.ps1
+.\target\release\fa-en-dictation.exe stream fixtures\bench\en_tech_1.wav en low 1.3
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build-release.ps1
 ```
 

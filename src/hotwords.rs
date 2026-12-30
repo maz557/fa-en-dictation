@@ -7,7 +7,7 @@ use std::path::Path;
 
 pub(crate) const DEFAULT_HOTWORDS: &[&str] = &[
     "Python", "OpenCode", "RUNE", "API", "GitHub", "Hugging Face", "JSON", "Rust",
-    "tinyasr", "Shenava", "PostgreSQL", "Docker", "Windows", "clipboard", "Copilot",
+    "tinyasr", "Shenava", "PostgreSQL", "Docker", "clipboard", "Copilot",
     "FastAPI", "React", "TypeScript", "Git", "terminal", "localhost",
 ];
 

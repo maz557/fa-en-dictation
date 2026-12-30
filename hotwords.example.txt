@@ -10,7 +10,6 @@ Hugging Face
 JSON
 Rust
 Cargo
-Windows
 Ollama
 LM Studio
 

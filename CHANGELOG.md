@@ -9,9 +9,11 @@
 - Failure states and text recovery: transcript kept in panel + Copy button on any failure; no silent fallback, no global Undo.
 - Lazy model loading: fa resident; en-fa lazily loaded; manual mode skips tinylid; mic stream ready before recording with 200 ms pre-roll; start blocked until ready.
 - Auto mode status shows raw LID label and chosen language; Auto caveat documented (synthetic English screen misrouted 4/4 at p_en 0.31–0.58).
-- Simple technical vocabulary: one term per line, optional "term | canonical", add-from-text box, auto-reload each recording; shared boost 2.0.
+- Simple technical vocabulary: one term per line, optional "term | canonical", add-from-text box, auto-reload each recording; shared boost 1.3 (tinyasr upstream default; lowered from 2.0 after over-biasing was observed), and "Windows" removed from built-in defaults/example because the model already recognizes it without bias.
+- Live preview while recording: streaming tinyasr Session appends partial words to the panel; final text still comes from the validated batch pass on release. Auto mode previews with the resident Persian model; final TinyLID routing is unchanged.
+- Fix: bottom hint line clipped by the window frame; outer window size now computed with AdjustWindowRectEx from the 840x660 logical client layout, and the hint text shortened.
 - Tray icon, single instance, settings example, Apache-2.0 LICENSE, third-party notices, README, guide, CHANGELOG, CI workflow, release script.
-- Validation artifacts: 18 unit tests, CLI smoke, GUI startup/single-instance smoke, hotword bias screen (synthetic), LID triage screen (inconclusive), benchmark output, manual pilot checklist. Full human insertion matrix G3 and interviews G4/G5 remain manual/pending.
+- Validation artifacts: 19 unit tests, CLI smoke, GUI startup/single-instance smoke, hotword bias screen (synthetic, including 1.3), LID triage screen (inconclusive), benchmark output, manual pilot checklist. Full human insertion matrix G3 and interviews G4/G5 remain manual/pending.
 - Fix: version set to 0.2.0; en-fa.tzf required (no silent fallback to fa.tzf); build-release audits and ships plan/validation docs.
 - Fix: a hotwords.txt entry now overrides a built-in default term with the same case-insensitive name (so canonical mappings such as `fastapi | FastAPI` work in normal use); example hotword list de-duplicated.
 
