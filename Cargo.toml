@@ -2,6 +2,9 @@
 name = "fa-en-dictation"
 version = "0.2.0"
 edition = "2024"
+description = "Offline Persian-English dictation for Windows, built on TinyASR models"
+license = "Apache-2.0"
+repository = "https://github.com/maz557/fa-en-dictation"
 
 [dependencies]
 tinyasr = { path = "vendor/tinyasr" }

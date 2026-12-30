@@ -4,7 +4,7 @@
 **Date:** 30 December 2026
 **Product:** Windows desktop dictation app for Persian ↔ English, fully offline, built on TinyASR
 **Supersedes:** v3 (30 Dec 2026), including the v0.2 pilot fixes recorded in its Appendix B; incorporates advisor v4 (30 Dec 2026) with local corrections documented in Appendix B
-**Repo path (pre-publication):** isolated local git repository in the project folder, branch `main`, latest local commit `94109d3`; no remote push yet
+**Repository:** public GitHub repository https://github.com/maz557/fa-en-dictation (branch `main`); v0.2.0 portable ZIP published in Releases. Originally developed in an isolated local git repository before publication.
 
 **Revision history:** v1 (initial draft) → v1.1 (editorial pass) → v2 (advisor review round 1) → v3 (advisor review round 2 + v0.2 pilot fixes) → v4 (advisor rewrite: compounding advantage strategy) → **v4.1 (this document: v4 adapted to what is actually implemented in the workspace)**
 
@@ -61,7 +61,7 @@ See Section 11.2. The largest open question is demand and retention: do Persian-
 
 ## 2. Current Product Snapshot (actual local workspace state, 30 Dec 2026)
 
-> v4's snapshot was written against the pre-v0.2 workspace and listed insertion, cancel, indicator, tray, lazy loading, tests, docs, and the isolated git repo as missing. That is no longer true. This table records what exists in the local repository at commit `94109d3`.
+> v4's snapshot was written against the pre-v0.2 workspace and listed insertion, cancel, indicator, tray, lazy loading, tests, docs, and the isolated git repo as missing. That is no longer true. This table records what exists in the v0.2.0 release of the repository.
 
 | Area | Current state |
 |---|---|
@@ -76,7 +76,7 @@ See Section 11.2. The largest open question is demand and retention: do Persian-
 | Insertion & safety | Implemented: hold-to-talk `Ctrl+Alt+Space` (RegisterHotKey + GetAsyncKeyState polling, no global hook), button start/stop, Esc cancel, recording indicator overlay, optional beep, focus-change guard before/during insertion, Paste (best-effort guarded clipboard restore), Unicode typing, Clipboard-only, failure states, read-only transcript panel + Copy/Clear, tray + single instance, lazy `en-fa` loading, mic pre-roll, DPI-aware window with fixed bottom hint. **Manual G3 insertion matrix not yet run** |
 | GUI | Native Win32 Persian RTL UI, microphone picker, settings persisted to `settings.txt`, help window, full guide |
 | Tests / artifacts (local) | 26 unit tests pass; CLI smoke `SMOKE_OK`; GUI startup/single-instance smoke 3/3 and extracted ZIP smoke+GUI pass; synthetic hotword screen (bias 1.3 WER 0, 12/12 terms; negative clean) and LID triage (inconclusive) recorded; `bench_output.txt` current. **Human G0/G3/G4 and formal human G2/G6/G7/G8 not run** |
-| Packaging | Isolated git repo on `main` (local commits `f6ced3e`, `94109d3`), Apache-2.0 LICENSE, THIRD_PARTY_NOTICES with per-file model hashes, README, guide, CHANGELOG, CI workflow, `scripts/build-release.ps1`, audited local portable ZIP; `dist/`, `models/`, `samples/`, personal `settings.txt`/`hotwords.txt` are gitignored. No remote push yet; clean-Windows VM test not yet run |
+| Packaging | Public GitHub repository https://github.com/maz557/fa-en-dictation (`main`), v0.2.0 Release with portable ZIP + SHA-256, Apache-2.0 LICENSE, THIRD_PARTY_NOTICES with per-file model hashes, README, guide, CHANGELOG, CI workflow, `scripts/build-release.ps1`, audited local portable ZIP; `dist/`, `models/`, `samples/`, personal `settings.txt`/`hotwords.txt` are gitignored. Clean-Windows VM test not yet run |
 | Gaps | No project-aware vocabulary (A1), spoken-identifier grammar (A2), correction flywheel/editable transcript (A3), or public corrections benchmark (A4); no formal human validation for G0/G3/G4; no installer/code signing |
 
 **Known evidence caveat:** the 12/12 hotword screen is synthetic (4 TTS sentences, 46 reference words). The real-mic repeated-"Windows" case was not reproduced synthetically; shipped mitigation is boost 1.3 + `Windows` removed from defaults, pending user retest. Pure-Persian transliteration is deterministic but approximate for unseen words; real Persian speech with English loanwords needs a human microphone retest. Synthetic results are a screen, not a claim.
@@ -266,18 +266,18 @@ Either ships only if it materially reduces corrections on **mixed** text versus 
 
 ## 7. Roadmap
 
-Estimates assume one developer working part-time with AI assistance. "Dev-days" are focused working days. Unlike v4's roadmap — which planned v0.2 from scratch — the v0.2 pilot path is **already implemented locally (commit `94109d3`)**; remaining work is human validation plus the compounding layer (A1–A4) in v0.3.
+Estimates assume one developer working part-time with AI assistance. "Dev-days" are focused working days. Unlike v4's roadmap — which planned v0.2 from scratch — the v0.2 pilot path is **already implemented in the v0.2.0 release**; remaining work is human validation plus the compounding layer (A1–A4) in v0.3.
 
 ### Phase 0 — Publishable Baseline (done locally; remote publication pending)
 
 **Completed locally:**
-- Isolated git repo on `main`; `.gitignore` excludes `target/`, `dist/`, `models/`, `samples/`, personal `settings.txt`/`hotwords.txt`, generated WAVs.
+- Public GitHub repository https://github.com/maz557/fa-en-dictation (`main`) with v0.2.0 Release ZIP/SHA-256; `.gitignore` excludes `target/`, `dist/`, `models/`, `samples/`, personal `settings.txt`/`hotwords.txt`, generated WAVs.
 - Apache-2.0 LICENSE, THIRD_PARTY_NOTICES with per-file model provenance/hashes, bilingual README, guide, CHANGELOG, CI workflow, `scripts/build-release.ps1`, portable ZIP audited (20 files, inner hashes 19/19, no personal settings/samples/audio), extracted ZIP smoke + GUI smoke pass locally.
 - Models not committed; release ZIP built locally; `dist/SHA256SUMS.txt` has outer hash.
 
 **Remaining:**
 - Fresh clean-Windows VM test of the portable ZIP (not done).
-- Publish GitHub repo/Release/ZIP/SHA-256 (not pushed yet); decide whether to attach models via Release only as planned.
+- GitHub repo/Release published; keep release assets/README in sync with future changes.
 - Keep README status honest that G0/G3/G4 and formal human gates are not yet run.
 
 ### Phase 0.5 — Validation & Innovation Spikes (next; weeks 1–2; timeboxed; parallel with fixes)
@@ -496,7 +496,7 @@ src/
 **Key design decisions**
 
 - **Stay native Win32 + minimal deps** (currently only `cpal`); no GUI toolkit so the tiny-binary story holds. Cross-platform only on verified demand.
-- **Model residency & latency:** `fa` resident; `en-fa` lazy; manual modes skip `tinylid`; microphone stream ready before recording with 200 ms pre-roll; live preview is UX-only, batch full-context pass is final text. Measured local baseline: exe 2,147,328 bytes, FA load ~359 ms, TinyLID ~83 ms, EN load ~357 ms, RSS 66.9 MB manual / 111.1 MB both, warm fa_0 ~723 ms, startup ready ~1 s warm cache.
+- **Model residency & latency:** `fa` resident; `en-fa` lazy; manual modes skip `tinylid`; microphone stream ready before recording with 200 ms pre-roll; live preview is UX-only, batch full-context pass is final text. Measured local baseline: exe 2,147,328 bytes, FA load ~359 ms, TinyLID ~83 ms, EN load ~357 ms, RSS 66.9 MB manual / 111.1 MB both, warm local Persian sample ~723 ms, startup ready ~1 s warm cache.
 - **Four language modes / Pure Persian:** Auto routes once per recording to Pure Persian or English; Pure Persian is the default Persian mode (fa model + `translit.rs`, no Latin letters, digits/punctuation preserved, hotword bias/canonical currently disabled); Mixed mode preserves Latin English terms and uses hotwords; English-only uses en-fa. Legacy `lang=fa` maps to pure. Pure output regex test (no ASCII alphabetic) is mandatory for any output-layer change.
 - **Vocabulary store (planned):** one plain-text store, backward compatible with `term` and `term | canonical`; origin-tagged entries and fire counts designed in A3 spike; human-readable, diffable, exportable by copying the file; no database; precedence/dedupe explicit and tested.
 - **Project scan safety:** read-only, local, bounded (extension allowlist, file/byte/time caps, skip `target/`/`node_modules/`/`.git/`/lockfiles/binaries/symlinks), respect `.gitignore` where practical, **exclude secret/credential files** (`.env*`, keys, credentials/secrets, keychains), review-before-apply, manual refresh with diff. No filesystem watching in v0.x. No file contents retained beyond extracted terms. No network.
@@ -545,7 +545,7 @@ Carried from v3/v4 where still valid, revised where v4.1 adapts to actual worksp
 | D22 *(new in v4)* | **Honest footprint:** never lead with exe size; always report exe/ZIP/extracted together. Reliability and size are foundation/marketing, not claimed moats. |
 | D23 *(new in v4.1)* | **Pure Persian default & four modes:** Auto (default; TinyLID routes Persian→Pure Persian, English→English-only), Pure Persian (default Persian, no ASCII Latin letters, digits/punctuation preserved, hotword bias/canonical disabled), Persian+inline English (optional mixed with hotwords), English-only. Legacy `lang=fa`→`fa_pure`; mixed is `fa_mixed`. A2 identifier grammar and any Latin canonical display are disabled in Pure Persian; A1 bias in Pure Persian is gated on pure negative tests; every output-layer change keeps a pure-mode no-ASCII regression test. |
 | D24 *(new in v4.1)* | **Secret-file exclusion for project scan:** never read `.env*`, `*.pem`, `*.key`, `*.p12`, SSH keys, `.npmrc`, `.pypirc`, `.netrc`, `credentials*`, `secrets*`, keychains, or credential dirs; skip lockfiles/generated/minified/binary/symlink/oversize files; drop URL/hash/token/base64-looking strings from candidates; enforce file/byte/time caps. |
-| D25 *(new in v4.1)* | **v0.2.0 pilot baseline frozen:** v0.2 code/UI already exists locally (commit `94109d3`); do not expand it before initial G0/G3 feedback except real defect fixes. A1/A2/A3/A4 are v0.3 scope; A3 minimum moved from v4's Phase 1 to v0.3 to protect validation schedule. |
+| D25 *(new in v4.1)* | **v0.2.0 pilot baseline frozen:** v0.2 code/UI already exists in the v0.2.0 release; do not expand it before initial G0/G3 feedback except real defect fixes. A1/A2/A3/A4 are v0.3 scope; A3 minimum moved from v4's Phase 1 to v0.3 to protect validation schedule. |
 
 ### 11.2 Remaining questions for validation / next-round advisors
 
@@ -604,7 +604,7 @@ Carried from v3/v4 where still valid, revised where v4.1 adapts to actual worksp
 - **Vocabulary (A1/A3, v0.3):** term accuracy numerator/denominator; correction count and seconds vs no-vocabulary and hand-written-list baselines; false insertions on negative sentences vs ceiling (including pure mode); extraction precision of top 150 per repo; approvals per user per week; percentage of approved terms later firing correctly; correction trend across sessions.
 - **Grammar (A2, v0.3):** exact identifier accuracy on recorded identifier set; false firing on ordinary-prose negative set (target zero); pure-mode disabled invariant passes.
 - **Routing/fusion (X1, if pursued):** promising/inconclusive/rejected; per-bucket routing accuracy; WER/CER + error counts/deltas; short-Persian and mixed results separately; latency p50/p95 overhead; pure fallback remains Latin-free.
-- **Latency (named hardware):** ready-to-record ≤1.5 s target; model-ready; key-release-to-insertion p50/p95; cold/first-English-load/warm. Current warm-cache v0.2 local baseline: ready ~0.95–1.07 s, fa_0 warm ~723 ms.
+- **Latency (named hardware):** ready-to-record ≤1.5 s target; model-ready; key-release-to-insertion p50/p95; cold/first-English-load/warm. Current warm-cache v0.2 local baseline: ready ~0.95–1.07 s, local Persian sample warm ~723 ms.
 - **Sizes (three numbers together):** current exe 2,147,328 bytes (~2.15 MB), ZIP ≈73.2 MB, extracted ≈84.5 MB; never lead with exe size.
 - **Memory:** manual-mode RSS ≤150 MB target and ≥30% lower than both-models-loaded baseline. Current measured: 66.9 MB manual vs 111.1 MB both models+LID.
 - **Current automated baseline (local v0.2.0 RC):** 26 unit tests pass; CLI/GUI smoke pass; synthetic hotword screen WER 0 at bias 1.3 with 12/12 terms and clean negative; LID triage inconclusive; these are screens, not human gates.

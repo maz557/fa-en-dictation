@@ -4,13 +4,23 @@
 
 Native Win32 executable (~2.15 MB), no runtime, no telemetry, fully air-gappable. Built on vendored [tinyasr](https://github.com/dkaraush/tinyasr) (Apache-2.0).
 
-> Status: **v0.2.0 release candidate (local artifact; not pushed to GitHub).** This is a narrow, honest pilot build: one hold-to-talk recording path, declared insertion environment scope, failure recovery, simple technical vocabulary, and explicit out-of-scope items. Automated checks pass (26 unit tests, CLI smoke, GUI startup/single-instance smoke); **human insertion matrix G3, demand/retention gate G0 and positioning gate G4 are not yet run** (gate names follow plan v4.1; footprint-honesty G5 is local-only pending third-party rerun) — see [docs/VALIDATION_RESULTS.md](docs/VALIDATION_RESULTS.md) and [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md).
+> Status: **v0.2.0 public pilot release — https://github.com/maz557/fa-en-dictation** (portable ZIP in [Releases](https://github.com/maz557/fa-en-dictation/releases/tag/v0.2.0)). This is a narrow, honest pilot build: one hold-to-talk recording path, declared insertion environment scope, failure recovery, simple technical vocabulary, and explicit out-of-scope items. Automated checks pass (26 unit tests, CLI smoke, GUI startup/single-instance smoke); **human insertion matrix G3, demand/retention gate G0 and positioning gate G4 are not yet run** (gate names follow plan v4.1; footprint-honesty G5 is local-only pending third-party rerun) — see [docs/VALIDATION_RESULTS.md](docs/VALIDATION_RESULTS.md) and [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md).
+
+---
+
+## Authorship, AI assistance & language-model source
+
+- **Human role — design, direction & testing:** **maz557** (https://github.com/maz557) defined the product requirements and scope, made the design decisions, directed the work, and performed the testing/validation recorded in this repository.
+- **Coding / implementation:** the source code and technical documentation were written by an **AI coding agent (OpenCode)** working under maz557's direction and review. This is an AI-assisted project, not hand-written code by the human maintainer.
+- **Language model source:** the speech recognition engine and weights are **TinyASR** — engine source https://github.com/dkaraush/tinyasr and model files https://github.com/dkaraush/tinyasr/tree/main/models / https://huggingface.co/TelegramMessenger/TinyASR/tree/main/models (Apache-2.0). Voice activity detection uses **Silero VAD** https://github.com/snakers4/silero-vad (MIT). Training-data attribution: YODAS v3 (CC BY 3.0). Model files (~82 MB) are **not committed** to this repository; per-file SHA-256 hashes, licenses, and provenance notes are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The portable ZIP attached to the v0.2.0 Release includes the model bundle.
 
 ---
 
 ## فارسی (خلاصه)
 
 **دیکتهٔ آفلاین فارسی برای متن فنی حاوی اصطلاحات انگلیسی** — سبک، بومی ویندوز، بدون runtime و بدون ارسال داده به اینترنت.
+
+- **نقش‌ها و منبع مدل:** طراحی محصول، تعیین نیازمندی‌ها، تصمیم‌های طراحی، نظارت و تست: **maz557** (https://github.com/maz557). کدنویسی و پیاده‌سازی: **هوش مصنوعی (OpenCode)** زیر نظر و بازبینی ایشان. موتور و مدل‌های زبانی: **TinyASR** (https://github.com/dkaraush/tinyasr و مدل‌ها از https://huggingface.co/TelegramMessenger/TinyASR — مجوز Apache-2.0)؛ تشخیص فعالیت صوتی با **Silero VAD** (https://github.com/snakers4/silero-vad — مجوز MIT)؛ YODAS v3 (CC BY 3.0). فایل‌های مدل در گیت commit نمی‌شوند؛ مجوزها، منبع و SHA-256 هر فایل در THIRD_PARTY_NOTICES.md آمده است.
 
 - **چهار حالت زبان:** «خودکار» (پیش‌فرض؛ TinyLID یا «فارسی خالص» یا «انگلیسی خالص» را انتخاب می‌کند)، «فارسی خالص» (پیش‌فرض زبان فارسی: هر واژهٔ انگلیسی شنیده‌شده با حروف فارسی نوشته می‌شود؛ مثلاً Windows ← ویندوز)، «فارسی + کلمات انگلیسی درون‌جمله» (حالت کمکی اختیاری برای حفظ شکل لاتین اصطلاحات) و «انگلیسی خالص». در «فارسی خالص» بایاس/شکل‌نمایش لاتین hotwords اعمال نمی‌شود.
 - نگه داشتن `Ctrl+Alt+Space` برای صحبت، رها کردن برای درج در برنامهٔ مقصد؛ `Esc` برای لغو.

@@ -87,7 +87,7 @@ foreach ($rel in $locals) {
   if (-not (Test-Path $wav)) { continue }
   $lid = Get-LidInfo $wav
   $auto = Get-TextOf "auto" $wav
-  $rows += (@("local" + $TAB + $rel + $TAB + $lid.detected + $TAB + $lid.p + $TAB + $lid.chosen + $TAB + "n/a" + $TAB + "n/a" + $TAB + "n/a" + $TAB + $auto) -join $TAB)
+  $rows += (@("local" + $TAB + $rel + $TAB + $lid.detected + $TAB + $lid.p + $TAB + $lid.chosen + $TAB + "n/a" + $TAB + "n/a" + $TAB + "n/a" + $TAB + "(transcript omitted: local sample not redistributed)") -join $TAB)
 }
 
 $rows | Set-Content -Encoding utf8 (Join-Path $outDir "lid_triage_results.tsv")

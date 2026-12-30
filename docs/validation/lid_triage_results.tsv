@@ -3,6 +3,6 @@ fixtureSAPI	en_tech_1.wav	en	0.45	fa	0.3636	0.3636	0.3636	We deployed the fast A
 fixtureSAPI	en_tech_2.wav	en	0.58	fa	0.9167	0.9167	0.25	The type script client calls the gid hobe a pi and uses J. SO an and Wyey ML.
 fixtureSAPI	en_tech_3.wav	en	0.33	fa	0.5455	0.5455	0.1818	Please check open code and co-pilet on local host before running the tests.
 fixtureSAPI	en_negative.wav	en	0.31	fa	0	0	0	The weather is nice today and we will walk in the park.
-local	samples\fa_0.wav	fa	0.96	fa	n/a	n/a	n/a	برای توضیح بیشتر خوب است عرض کنم که من روز گذشته خواسته بودم او را دستگیر کنم.
-local	samples\fa_1.wav	fa	0.82	fa	n/a	n/a	n/a	این اعمال تمرد است.
-local	samples\en_0_16k.wav	en	0.75	en	n/a	n/a	n/a	Mr. Quilter is the apostle of the middle classes, and we are glad to welcome his gospel.
+local	local-persian-sample-1	fa	0.96	fa	n/a	n/a	n/a	(transcript omitted: local sample not redistributed)
+local	local-persian-sample-2	fa	0.82	fa	n/a	n/a	n/a	(transcript omitted: local sample not redistributed)
+local	local-english-sample	en	0.75	en	n/a	n/a	n/a	(transcript omitted: local sample not redistributed)

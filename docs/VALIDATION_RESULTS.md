@@ -44,7 +44,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/gui-smoke.ps1
 
 Unit tests (26): audio WAV read/reject/resampling (4: `wav_reader_reads_pcm16`, `wav_reader_rejects_garbage`, `resampler_16k_is_passthrough_length`, `resampler_48k_to_16k_about_third`); config legacy parse + save/load roundtrip + legacy `fa`→pure vs explicit `fa_mixed` mapping (3); hotword parse, boundary canonicalization ×2, idempotent add, file-entry override of a built-in term (5); Windows `INPUT` layout + clipboard roundtrip (2); LID default/threshold routing + sticky two-signal rule (2); Persian normalization/ZWNJ + digits + pure-Persian layer ignoring Latin canonical (3); Latin→Persian transliteration known terms, fallback without ASCII, untouched Persian/punctuation, no-ASCII/digits property (4); GUI transcript append, live-preview commit/partial/canonicalization, pure-Persian live preview (3).
 
-Smoke test checks: `version`; synthetic `en_tech_1.wav` with bias contains FastAPI, PostgreSQL, GitHub; negative sentence with `--no-hotwords` stays clean; when local (gitignored) samples exist, Persian `fa_0.wav` LID=fa and non-empty transcript + clipboard marker, and `en_0_16k.wav` LID=en. Result: **`SMOKE_OK`**.
+Smoke test checks: `version`; synthetic `en_tech_1.wav` with bias contains FastAPI, PostgreSQL, GitHub; negative sentence with `--no-hotwords` stays clean; when local (gitignored) samples exist, a local Persian sample yields LID=fa and non-empty transcript + clipboard marker, and a local English sample yields LID=en. Result: **`SMOKE_OK`**.
 
 GUI smoke (`scripts/gui-smoke.ps1`) polls the real Win32 window until the status label reads «وضعیت: آماده», then launches a second instance and checks it exits. Final build, 3 runs:
 
@@ -103,11 +103,11 @@ Protocol reference: plan §8.1. Script: `scripts/validation/run-lid-triage.ps1` 
 
 | File | Raw TinyLID | Chosen language | Result |
 |---|---|---:|---|
-| samples/fa_0.wav (8.52 s) | fa 0.96 | fa | Persian transcript intact: «برای توضیح بیشتر خوب است عرض کنم که من روز گذشته خواسته بودم او را دستگیر کنم.» |
-| samples/fa_1.wav (3.28 s) | fa 0.82 | fa | «این اعمال تمرد است.» |
-| samples/en_0_16k.wav (5.86 s) | en 0.754 | en | “Mr. Quilter is the apostle of the middle classes, and we are glad to welcome his gospel.” |
+| local Persian sample 1 (8.52 s, gitignored) | fa 0.96 | fa | non-empty Persian transcript (omitted — local sample not redistributed) |
+| local Persian sample 2 (3.28 s, gitignored) | fa 0.82 | fa | non-empty Persian transcript (omitted — local sample not redistributed) |
+| local English sample (5.86 s, gitignored) | en 0.754 | en | non-empty English transcript (omitted — local sample not redistributed) |
 
-(`samples/en_0.wav` has a FLAC header despite its name and is rejected by the WAV reader; it was not used.)
+(Local sample files and their transcripts are deliberately excluded from the public repository; only LID labels/confidences and latency measurements are reported.)
 
 ### Outcome and decision
 
@@ -117,7 +117,7 @@ Protocol reference: plan §8.1. Script: `scripts/validation/run-lid-triage.ps1` 
 
 ## 7. Quantified size, latency, memory
 
-Final `bench` run on the environment above (raw UTF-8 output in `validation/bench_output.txt`). Timings varied substantially across runs, so treat these as order-of-magnitude local measurements, not a controlled benchmark.
+Final `bench` run on the environment above (UTF-8 output in `validation/bench_output.txt`; transcripts of local gitignored samples are omitted from the public artifact). Timings varied substantially across runs, so treat these as order-of-magnitude local measurements, not a controlled benchmark.
 
 | Metric | Final run | Observed across runs |
 |---|---:|---:|
@@ -128,9 +128,9 @@ Final `bench` run on the environment above (raw UTF-8 output in `validation/benc
 | EN-FA model lazy load | 356.9 ms | 230–380 ms |
 | RSS after FA only | 66.9 MB | 66.6–66.9 MB |
 | RSS after FA + EN-FA + LID | 111.1 MB (+44.2 MB, ≈66% higher) | 111.0–111.4 MB |
-| Warm transcription, fa_0.wav (8.52 s audio) | 723.0 ms | 395–855 ms |
-| Warm transcription, fa_1.wav (3.28 s audio) | 294.5 ms | 160–434 ms |
-| Warm transcription, en_0_16k.wav (5.86 s audio) | 285.6 ms | 170–424 ms |
+| Warm transcription, local Persian sample 1 (8.52 s audio) | 723.0 ms | 395–855 ms |
+| Warm transcription, local Persian sample 2 (3.28 s audio) | 294.5 ms | 160–434 ms |
+| Warm transcription, local English sample (5.86 s audio) | 285.6 ms | 170–424 ms |
 | Warm transcription, synthetic fixtures (3.49–5.84 s audio) | 212.4–370.4 ms | 113–424 ms |
 | GUI time-to-window (final 3 runs) | 608–729 ms | 551–880 ms |
 | GUI time-to-ready (final 3 runs) | 951–1072 ms | 949–1277 ms |
@@ -140,9 +140,9 @@ Key-release-to-insertion latency, actual microphone capture quality, and inserti
 ### UX fixes verification (window hint, live preview, repeated-Windows mitigation)
 
 - **Window hint layout:** main window outer size is now derived from the 840×660 logical client area with `AdjustWindowRectEx`. On the final build measured in the test environment (150% display scale): outer window 1282×1046 at (105,75), client area **1260×990** (= 840×660 × 1.5), bottom hint control at screen y 1035–1071 while window bottom is 1121 — fully inside with a 50 px margin. Screenshot inspection confirmed the complete hint text is visible. Before the fix, the outer window was 1260×990 physical for an 840×660 logical request, leaving a client height of only ~621 logical px (non-client caption/frame consumed ~39 logical px), which clipped the hint row at logical y 612–634.
-- **Live preview:** `PreviewText` unit test covers commit/partial merge and hotword canonicalization. Dev command `fa-en-dictation.exe stream <wav> [fa|en] [low|full] [boost]` times the same streaming `Session` used for the GUI preview (low CPU). On the final build, 5.43 s English technical fixture `en_tech_1.wav`: low mode wall **1801.5 ms** (RTF 0.331, max push 183.5 ms; earlier run 1109.6 ms/RTF 0.204), full mode 2311.5 ms (RTF 0.425); partial events updated before the final commit and matched the reference sentence after commit. On the 8.52 s Persian sample `fa_0.wav`: low mode wall **6964.8 ms** (RTF 0.817, max push 524.8 ms) — the preview keeps up on this machine but can lag/stall noticeably. The GUI worker drops the preview session before the batch pass; the batch pass remains the authoritative final text. Real-microphone GUI preview and release-to-insert latency were not automated and remain manual checks.
+- **Live preview:** `PreviewText` unit test covers commit/partial merge and hotword canonicalization. Dev command `fa-en-dictation.exe stream <wav> [fa|en] [low|full] [boost]` times the same streaming `Session` used for the GUI preview (low CPU). On the final build, 5.43 s English technical fixture `en_tech_1.wav`: low mode wall **1801.5 ms** (RTF 0.331, max push 183.5 ms; earlier run 1109.6 ms/RTF 0.204), full mode 2311.5 ms (RTF 0.425); partial events updated before the final commit and matched the reference sentence after commit. On a local 8.52 s Persian sample (gitignored): low mode wall **6964.8 ms** (RTF 0.817, max push 524.8 ms) — the preview keeps up on this machine but can lag/stall noticeably. The GUI worker drops the preview session before the batch pass; the batch pass remains the authoritative final text. Real-microphone GUI preview and release-to-insert latency were not automated and remain manual checks.
 - **Repeated "Windows" mitigation:** see §5. Shipped boost 1.3 + `Windows` removed from built-in/example hotwords; user must retest with their real microphone and remove any local `Windows` line from their own `hotwords.txt` if they want the full mitigation.
-- **Pure Persian default mode (30 Dec 2026):** four language options implemented — Auto (routes Persian→Pure Persian, English→English), Pure Persian (default Persian, transliteration layer, no Latin letters), Persian + inline English (optional mixed mode with hotwords), English-only. Automated verification: 26 unit tests pass (including transliteration dictionary/fallback/no-ASCII/digits, pure layer ignoring Latin canonical, pure preview, legacy `lang=fa`→`fa_pure` config); CLI smoke passes on final build. CLI spot checks on the final build: `samples/fa_0.wav --lang fa --no-hotwords` (pure) produced the same Persian transcript as `--lang fa_mixed`; synthetic `win_3.wav --lang fa` produced «ای اینستالد ویندوز آن دیس کامپیوتر.» (Persian letters, no Latin) while `--lang fa_mixed` produced "I installed windows on this computer."; forced `fixtures/bench/en_tech_1.wav --lang fa` produced an all-Persian transliteration with no ASCII letters. Note pure mode disables hotword bias/canonicalization by design, and its curated dictionary/fallback is approximate for unseen words; real Persian speech with English loanwords still needs a human microphone retest.
+- **Pure Persian default mode (30 Dec 2026):** four language options implemented — Auto (routes Persian→Pure Persian, English→English), Pure Persian (default Persian, transliteration layer, no Latin letters), Persian + inline English (optional mixed mode with hotwords), English-only. Automated verification: 26 unit tests pass (including transliteration dictionary/fallback/no-ASCII/digits, pure layer ignoring Latin canonical, pure preview, legacy `lang=fa`→`fa_pure` config); CLI smoke passes on final build. CLI spot checks on the final build: a local Persian sample (gitignored) with `--lang fa --no-hotwords` (pure) produced the same Persian transcript as `--lang fa_mixed`; synthetic `win_3.wav --lang fa` produced «ای اینستالد ویندوز آن دیس کامپیوتر.» (Persian letters, no Latin) while `--lang fa_mixed` produced "I installed windows on this computer."; forced `fixtures/bench/en_tech_1.wav --lang fa` produced an all-Persian transliteration with no ASCII letters. Note pure mode disables hotword bias/canonicalization by design, and its curated dictionary/fallback is approximate for unseen words; real Persian speech with English loanwords still needs a human microphone retest.
 
 ## 8. Clean portable extraction and release audit
 
@@ -178,7 +178,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-test.ps1
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/validation/run-hotwords-bias.ps1
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/validation/run-lid-triage.ps1
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/gui-smoke.ps1
-.\target\release\fa-en-dictation.exe file samples\fa_0.wav --lang fa --no-hotwords
+.\target\release\fa-en-dictation.exe file <your-local-persian-sample.wav> --lang fa --no-hotwords
 .\target\release\fa-en-dictation.exe stream fixtures\bench\en_tech_1.wav en low 1.3
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build-release.ps1
 ```
