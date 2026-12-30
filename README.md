@@ -4,7 +4,7 @@
 
 Native Win32 executable (~2.15 MB), no runtime, no telemetry, fully air-gappable. Built on vendored [tinyasr](https://github.com/dkaraush/tinyasr) (Apache-2.0).
 
-> Status: **v0.2.0 release candidate (local artifact; not pushed to GitHub).** This is a narrow, honest pilot build: one hold-to-talk recording path, declared insertion environment scope, failure recovery, simple technical vocabulary, and explicit out-of-scope items. Automated checks pass (26 unit tests, CLI smoke, GUI startup/single-instance smoke); **human insertion matrix G3, demand interviews G4 and positioning G5 are not yet run** — see [docs/VALIDATION_RESULTS.md](docs/VALIDATION_RESULTS.md).
+> Status: **v0.2.0 release candidate (local artifact; not pushed to GitHub).** This is a narrow, honest pilot build: one hold-to-talk recording path, declared insertion environment scope, failure recovery, simple technical vocabulary, and explicit out-of-scope items. Automated checks pass (26 unit tests, CLI smoke, GUI startup/single-instance smoke); **human insertion matrix G3, demand/retention gate G0 and positioning gate G4 are not yet run** (gate names follow plan v4.1; footprint-honesty G5 is local-only pending third-party rerun) — see [docs/VALIDATION_RESULTS.md](docs/VALIDATION_RESULTS.md) and [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md).
 
 ---
 
@@ -24,6 +24,8 @@ Native Win32 executable (~2.15 MB), no runtime, no telemetry, fully air-gappable
 - **هشدار حالت خودکار:** تشخیص زبان یک‌بار روی صدای ضبط با آستانهٔ ۰٫۶۵ انجام می‌شود. در آزمون کوچک ما روی ۴ جملهٔ انگلیسی فنیِ گفتار مصنوعی، احتمال تشخیص انگلیسی ۳۱٪–۵۸٪ بود و هر ۴ مورد به مدل فارسی مسیریابی شدند (WER خودکار ۰٫۴۵۶۵ در برابر ۰٫۱۹۵۷ با مدل انگلیسی). برای انگلیسی خالص، حالت «انگلیسی خالص» را دستی انتخاب کنید. در حالت خودکار اگر مدل زبان فارسی را انتخاب کند، خروجی «فارسی خالص» (حروف فارسی) است.
 - مسیریابی خودکار LID برای هر گفته در v0.2 **عرضه نشده** چون اعتبارسنجی با نمونه‌های موجود «inconclusive» بود؛ حالت Auto فعلی حفظ شده است.
 - بستن پنجره → سینی سیستم؛ راست‌کلیک → خروج. فقط یک نمونه اجرا می‌شود.
+
+- **نقشهٔ راه v0.3 (gated، هنوز ساخته نشده):** واژگان پروژه‌محور آفلاین (اسکن فایل‌های پروژه با حذف فایل‌های حساس، بازبینی کاربر، bias/canonical)، دستور زبان شناسه‌های گفتاری (snake_case/camelCase/مسیرها — فقط در حالت ترکیبی و انگلیسی، غیرفعال در فارسی خالص)، چرخهٔ اصلاح شفاف (پنل قابل‌ویرایش + «این واژه را به خاطر بسپار» با تأیید صریح و بدون پایش کلیپ‌بورد) و بنچمارک عمومی مبتنی بر تعداد اصلاحات دستی. اولویت اول همچنان اعتبارسنجی انسانی G0/G3/G4 است.
 
 راهنمای کامل: [docs/guide.md](docs/guide.md)
 
@@ -47,6 +49,10 @@ Small on-device Persian/English ASR is now a commodity. The job we own is narrow
 - **Simple technical vocabulary:** shared context boost 1.3 (tinyasr upstream default; lowered from 2.0 after over-biasing was observed), one term per line, optional `term | canonical` (e.g. `fastapi | FastAPI`), add-from-text box, re-read on every recording. A `hotwords.txt` entry overrides a built-in term with the same case-insensitive name; within one file the first line wins. `Windows` was removed from built-in defaults and the example file because the model already recognizes it without biasing; add it to your own `hotwords.txt` if you want it biased. Hotwords (bias and canonical display) are intentionally disabled in Pure Persian mode. No per-term weights contract, no per-app profiles yet.
 - **Lazy loading & latency:** `fa` resident; `en-fa` lazy-loaded on first English utterance; manual mode skips `tinylid`; mic stream open before recording with 200 ms pre-roll.
 - **Tray + single instance**, settings persisted to `settings.txt` (see `settings.example.txt`), portable ZIP, checksums, Apache-2.0 LICENSE, third-party notices.
+
+### Planned next (v0.3.0 roadmap, gated — not built yet)
+
+Plan v4.1 adds compounding advantages that go beyond copyable features: **project-aware automatic vocabulary** (scan local project files offline with secret-file exclusions, review candidates, apply bias/canonical casing), **spoken-identifier grammar** (snake_case, camelCase, paths, versions and canonical acronyms — active in mixed Persian+English and English modes only, disabled in Pure Persian), **transparent correction flywheel** (editable transcript + "Remember this term", explicit approval only, no clipboard monitoring, plain-text vocabulary compatible with `hotwords.txt`), and a **public correction-based benchmark** with a small consented seed corpus. These are gated by human validation first (G0 demand/retention, G3 insertion matrix, G4 positioning) and spike gates G6/G7/G8; Pure Persian default remains free of Latin letters.
 
 ### Explicitly out of scope / not shipped in v0.2.0
 

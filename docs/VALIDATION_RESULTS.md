@@ -1,6 +1,6 @@
 # Validation results — v0.2.0 (2026-12-30)
 
-This report records **what was actually executed** in the build environment, with raw numbers and limitations. It deliberately separates automated checks from pending human/pilot validation. Machine-readable outputs: [hotwords_bias_results.tsv](validation/hotwords_bias_results.tsv), [lid_triage_results.tsv](validation/lid_triage_results.tsv), [bench_output.txt](validation/bench_output.txt), and the manual checklist [PILOT_MATRIX.md](validation/PILOT_MATRIX.md).
+This report records **what was actually executed** in the build environment, with raw numbers and limitations. Gate names follow development plan v4.1: G0 demand/retention, G1 routing/fusion, G2 bias mechanism, G3 insertion, G4 positioning, G5 footprint honesty, G6 project vocabulary, G7 identifier grammar, G8 flywheel (earlier docs called demand G4 and positioning G5; mapping: old G4 → G0, old G5 → G4). It deliberately separates automated checks from pending human/pilot validation. Machine-readable outputs: [hotwords_bias_results.tsv](validation/hotwords_bias_results.tsv), [lid_triage_results.tsv](validation/lid_triage_results.tsv), [bench_output.txt](validation/bench_output.txt), and the manual checklist [PILOT_MATRIX.md](validation/PILOT_MATRIX.md).
 
 ## 1. Environment
 
@@ -22,7 +22,9 @@ This report records **what was actually executed** in the build environment, wit
 | Hotword bias (screening) | **POSITIVE SIGNAL — formal G2 not completed** | 4 synthetic English fixtures, 46 reference words; see §5 |
 | LID triage (G1) | **INCONCLUSIVE / not passed** | Only 3 local utterances + 4 synthetic TTS utterances; full protocol 24–30 human utterances not met; see §6 |
 | Insertion matrix (G3) | **NOT RUN** | Requires human desktop test; checklist in `PILOT_MATRIX.md` |
-| Demand interviews (G4) / positioning (G5) | **NOT RUN** | No interviews or message test executed |
+| Demand/retention (G0) / positioning (G4) | **NOT RUN** | No interviews or message test executed (old labels: G4 demand, G5 positioning) |
+| Footprint honesty (G5) | **LOCAL ONLY** | Local bench recorded; third-party reproducibility/README benchmark script pending |
+| Innovation gates (G6 project vocabulary / G7 grammar / G8 flywheel) | **NOT STARTED** | Planned in v0.3 after timeboxed spikes (plan v4.1 §7/§9) |
 | Clean portable extraction | **PASS** | Final ZIP extracted to a fresh temp dir; version/smoke/GUI checks from extracted directory and archive audit passed (§8) |
 
 ## 3. Build artifacts and provenance
@@ -158,7 +160,7 @@ Key-release-to-insertion latency, actual microphone capture quality, and inserti
 
 - **G3 insertion matrix (blocking):** Notepad, Word (selection/AutoCorrect), Chrome `textarea`, Chrome `contenteditable`, VS Code editor, Telegram message field × Paste / Unicode typing / Clipboard-only, including ZWNJ, `snake_case`, digits, parentheses, selected-text replacement, focus-change guard, Esc cancel, clipboard guard, failure retention. See `validation/PILOT_MATRIX.md` — **NOT RUN**.
 - **Real speech quality:** no human mixed Persian–English benchmark, no WER/CER on real users, no identifier/casing accuracy study.
-- **G4 demand interviews (8–10)** and **G5 positioning test:** NOT RUN.
+- **G0 demand/retention interviews (8–10 + week-two follow-up)** and **G4 positioning test:** NOT RUN. **G5 footprint honesty:** local numbers exist; third-party reproducible benchmark script not yet published. **G6/G7/G8 innovation gates:** not started (v0.3 scope).
 - **LID confirmation (60–90 utterances, 6–8 new speakers):** NOT RUN (only relevant if G1 becomes promising).
 - **Fresh clean Windows VM test, installer, code signing:** not done; release is a portable ZIP.
 - **Automated tests for GUI injection paths:** `inject.rs` has unit tests for Win32 layout/clipboard and focus checks in code, but end-to-end insertion into third-party apps was not automated.

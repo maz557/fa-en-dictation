@@ -15,7 +15,7 @@
 - Live preview while recording: streaming tinyasr Session appends partial words to the panel; final text still comes from the validated batch pass on release. Auto mode previews with the resident Persian model; final TinyLID routing is unchanged.
 - Fix: bottom hint line clipped by the window frame; outer window size now computed with AdjustWindowRectEx from the 840x660 logical client layout, and the hint text shortened.
 - Tray icon, single instance, settings example, Apache-2.0 LICENSE, third-party notices, README, guide, CHANGELOG, CI workflow, release script.
-- Validation artifacts: 26 unit tests, CLI smoke, GUI startup/single-instance smoke, hotword bias screen (synthetic, including 1.3), LID triage screen (inconclusive), benchmark output, manual pilot checklist. Full human insertion matrix G3 and interviews G4/G5 remain manual/pending.
+- Validation artifacts: 26 unit tests, CLI smoke, GUI startup/single-instance smoke, hotword bias screen (synthetic, including 1.3), LID triage screen (inconclusive), benchmark output, manual pilot checklist. Full human insertion matrix G3, demand/retention G0, positioning G4 and footprint G5 (third-party reproducibility) remain manual/pending per plan v4.1.
 - Fix: version set to 0.2.0; en-fa.tzf required (no silent fallback to fa.tzf); build-release audits and ships plan/validation docs.
 - Fix: a hotwords.txt entry now overrides a built-in default term with the same case-insensitive name (so canonical mappings such as `fastapi | FastAPI` work in normal use); example hotword list de-duplicated.
 
