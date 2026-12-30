@@ -26,9 +26,18 @@ pub(crate) fn normalize_persian(text: &str) -> String {
     out.trim().to_string()
 }
 
-pub(crate) fn apply_output_layers(text: &str, enabled: bool, hotwords: &[crate::hotwords::Hotword]) -> String {
+pub(crate) fn apply_output_layers(
+    text: &str,
+    enabled: bool,
+    hotwords: &[crate::hotwords::Hotword],
+    pure_persian: bool,
+) -> String {
     let base = if enabled { normalize_persian(text) } else { text.to_string() };
-    crate::hotwords::canonicalize(&base, hotwords)
+    if pure_persian {
+        crate::translit::transliterate_latin(&base)
+    } else {
+        crate::hotwords::canonicalize(&base, hotwords)
+    }
 }
 
 #[cfg(test)]
@@ -45,5 +54,12 @@ mod tests {
     fn converts_arabic_digits_to_persian() {
         assert_eq!(normalize_persian("سال ١٤٠٤"), "سال ۱۴۰۴");
         assert_eq!(normalize_persian("port 8080"), "port 8080");
+    }
+
+    #[test]
+    fn pure_persian_layer_transliterates_and_ignores_latin_canonical() {
+        let hw = vec![crate::hotwords::Hotword { term: "windows".into(), canonical: Some("Windows".into()) }];
+        assert_eq!(apply_output_layers("ویندوز Windows", true, &hw, true), "ویندوز ویندوز");
+        assert_eq!(apply_output_layers("این windows است", true, &hw, false), "این Windows است");
     }
 }

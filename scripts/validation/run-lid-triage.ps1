@@ -52,7 +52,8 @@ function Get-TextOf([string]$mode, [string]$wav) {
   if ($mode -eq "auto") {
     $raw = (& $exe file $wav --no-hotwords --no-text-layer 2>&1 | Out-String)
   } else {
-    $raw = (& $exe file $wav --lang $mode --no-hotwords --no-text-layer 2>&1 | Out-String)
+    $flag = if ($mode -eq "fa") { "fa_mixed" } else { $mode }
+    $raw = (& $exe file $wav --lang $flag --no-hotwords --no-text-layer 2>&1 | Out-String)
   }
   $lines = @($raw -split "\r?\n" | Where-Object { $_ -and $_ -notmatch "^\[(audio|LID|clipboard|empty)\]" -and $_ -notmatch "^$" })
   return ($lines -join " ").Trim()

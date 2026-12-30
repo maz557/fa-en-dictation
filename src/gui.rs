@@ -148,7 +148,7 @@ mod tests {
         use tinyasr::{Event, Word};
         let w = |text: &str| Word { text: text.to_string(), start: 0.0, end: 0.0, join: false };
         let hw = vec![crate::hotwords::Hotword { term: "fastapi".into(), canonical: Some("FastAPI".into()) }];
-        let mut pt = PreviewText::new(hw, false);
+        let mut pt = PreviewText::new(hw, false, false);
         let ev1 = vec![Event::Partial { open: vec![w("fast"), w("api")], tail: vec![w("server")] }];
         assert_eq!(pt.apply(ev1).as_deref(), Some("fast api server"));
         let ev2 = vec![
@@ -158,6 +158,18 @@ mod tests {
         assert_eq!(pt.apply(ev2).as_deref(), Some("FastAPI works"));
         let ev3 = vec![Event::Partial { open: vec![w("works")], tail: vec![] }];
         assert_eq!(pt.apply(ev3), None);
+    }
+
+    #[test]
+    fn live_preview_pure_persian_transliterates_latin() {
+        use tinyasr::{Event, Word};
+        let w = |text: &str| Word { text: text.to_string(), start: 0.0, end: 0.0, join: false };
+        let mut pt = PreviewText::new(vec![], true, true);
+        let ev = vec![Event::Partial { open: vec![w("Windows"), w("11"), w("FastAPI")], tail: vec![] }];
+        let out = pt.apply(ev).unwrap();
+        assert!(!out.chars().any(|c| c.is_ascii_alphabetic()), "{out}");
+        assert!(out.contains("ویندوز"), "{out}");
+        assert!(out.contains("11"), "{out}");
     }
 }
 
@@ -193,16 +205,18 @@ fn drain_mic(mic: &mut Mic, rs: &mut Resampler) -> (Vec<f32>, bool) {
 struct PreviewText {
     hotwords: Vec<Hotword>,
     text_layer: bool,
+    pure_persian: bool,
     committed: String,
     partial: String,
     last_published: String,
 }
 
 impl PreviewText {
-    fn new(hotwords: Vec<Hotword>, text_layer: bool) -> Self {
+    fn new(hotwords: Vec<Hotword>, text_layer: bool, pure_persian: bool) -> Self {
         Self {
             hotwords,
             text_layer,
+            pure_persian,
             committed: String::new(),
             partial: String::new(),
             last_published: String::new(),
@@ -245,7 +259,7 @@ impl PreviewText {
         } else {
             format!("{} {}", self.committed, self.partial)
         };
-        let text = apply_output_layers(&raw, self.text_layer, &self.hotwords);
+        let text = apply_output_layers(&raw, self.text_layer, &self.hotwords, self.pure_persian);
         if text == self.last_published {
             None
         } else {
@@ -263,14 +277,14 @@ struct PreviewState<'m> {
 }
 
 impl<'m> PreviewState<'m> {
-    fn new(model: &'m Models, lang: &str, hotwords: Vec<Hotword>, text_layer: bool) -> Result<Self, String> {
+    fn new(model: &'m Models, lang: &str, hotwords: Vec<Hotword>, text_layer: bool, pure_persian: bool) -> Result<Self, String> {
         let mut sess = Session::new(model, lang, Options { low_cpu: true, ..Default::default() })?;
-        if !hotwords.is_empty() && HOTWORD_BOOST > 0.0 {
+        if !pure_persian && !hotwords.is_empty() && HOTWORD_BOOST > 0.0 {
             let terms = bias_terms(&hotwords);
             let refs: Vec<&str> = terms.iter().map(|s| s.as_str()).collect();
             sess.set_context_phrases(&refs, HOTWORD_BOOST);
         }
-        Ok(Self { sess, text: PreviewText::new(hotwords, text_layer) })
+        Ok(Self { sess, text: PreviewText::new(hotwords, text_layer, pure_persian) })
     }
 
     fn push(&mut self, shared: &Shared, audio: &[f32]) {
@@ -383,10 +397,12 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
         // Live preview: manual modes use their model; Auto previews with the resident Persian
         // model, while the final language is still decided once by TinyLID after recording.
         let preview_lang = match settings.lang_mode {
-            LangMode::Fa => Some("fa"),
+            LangMode::FaPure => Some("fa"),
+            LangMode::FaMixed => Some("fa"),
             LangMode::En => Some("en"),
             LangMode::Auto => Some("fa"),
         };
+        let preview_pure = matches!(settings.lang_mode, LangMode::FaPure | LangMode::Auto);
         if preview_lang == Some("en") && en.is_none() {
             set_phase(&shared, "در حال بارگذاری مدل انگلیسی...");
             match load_en(&dir) {
@@ -403,7 +419,7 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
         let mut preview: Option<PreviewState<'_>> = match preview_lang {
             Some(code) => {
                 let model: &Models = if code == "en" { en.as_ref().unwrap() } else { &fa };
-                match PreviewState::new(model, code, hw.clone(), settings.text_layer) {
+                match PreviewState::new(model, code, hw.clone(), settings.text_layer, preview_pure) {
                     Ok(p) => Some(p),
                     Err(e) => {
                         eprintln!("[preview] {e}");
@@ -489,9 +505,10 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
         }
 
         // Language decision (existing once-per-utterance/start baseline; per-utterance LID is not shipped).
-        let (lang, lid_label): (String, String) = match settings.lang_mode {
-            LangMode::Fa => ("fa".into(), "دستی: fa".into()),
-            LangMode::En => ("en".into(), "دستی: en".into()),
+        let (lang, lid_label, pure_persian): (String, String, bool) = match settings.lang_mode {
+            LangMode::FaPure => ("fa".into(), "دستی: fa (فارسی خالص)".into(), true),
+            LangMode::FaMixed => ("fa".into(), "دستی: fa (فارسی + انگلیسی)".into(), false),
+            LangMode::En => ("en".into(), "دستی: en".into(), false),
             LangMode::Auto => {
                 if lid.is_none() {
                     set_phase(&shared, "در حال بارگذاری مدل تشخیص زبان...");
@@ -509,9 +526,9 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
                     Some(m) => {
                         let (chosen, raw_label) = detect_lang(m, &buffer);
                         let target = if chosen == "en" { "en" } else { "fa" };
-                        (chosen, format!("{raw_label} → {target}"))
+                        (chosen, format!("{raw_label} → {target}"), target == "fa")
                     }
-                    None => ("fa".into(), "نامشخص".into()),
+                    None => ("fa".into(), "نامشخص".into(), true),
                 }
             }
         };
@@ -536,7 +553,13 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
         }
         {
             let mut st = shared.status.lock().unwrap();
-            st.model = if is_en { "انگلیسی خالص (en-fa)".into() } else { "فارسی + انگلیسی درون‌جمله (fa)".into() };
+            st.model = if is_en {
+                "انگلیسی خالص (en-fa)".into()
+            } else if pure_persian {
+                "فارسی خالص (fa)".into()
+            } else {
+                "فارسی + انگلیسی درون‌جمله (fa)".into()
+            };
             st.lid = lid_label;
         }
         set_phase(&shared, "در حال پردازش...");
@@ -544,7 +567,7 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
         let result = {
             let model: &mut Models = if is_en { en.as_mut().unwrap() } else { &mut fa };
             let code = if is_en { "en" } else { "fa" };
-            transcribe_utterance(model, code, &buffer, &hw, HOTWORD_BOOST, settings.text_layer)
+            transcribe_utterance(model, code, &buffer, &hw, HOTWORD_BOOST, settings.text_layer, pure_persian)
         };
 
         match result {
@@ -766,9 +789,10 @@ const MF_STRING: u32 = 0;
 const HELP_TEXT: &str = "راهنمای سریع — دیکتهٔ فارسی-انگلیسی (v0.2)
 
 ۱. زبان را انتخاب کنید:
-• خودکار: زبان با مدل تشخیص زبان روی صدای همین ضبط انتخاب می‌شود (مدل انگلیسی فقط در صورت نیاز بارگذاری می‌شود).
-• فارسی + کلمات انگلیسی درون‌جمله.
-• انگلیسی خالص.
+• خودکار (پیش‌فرض): زبان با مدل تشخیص زبان روی صدای همین ضبط انتخاب می‌شود؛ اگر فارسی انتخاب شود، خروجی «فارسی خالص» است و اگر انگلیسی انتخاب شود، «انگلیسی خالص».
+• فارسی خالص: مدل fa، همهٔ واژه‌های انگلیسی با حروف فارسی نوشته می‌شوند (مثلاً Windows ← ویندوز).
+• فارسی + کلمات انگلیسی درون‌جمله: مدل fa، واژه‌های انگلیسی لاتین می‌مانند.
+• انگلیسی خالص: مدل en-fa.
 در حالت دستی، مدل تشخیص زبان اصلاً بارگذاری نمی‌شود.
 
 ۲. روش درج را انتخاب کنید:
@@ -781,7 +805,7 @@ const HELP_TEXT: &str = "راهنمای سریع — دیکتهٔ فارسی-ا�
    با دکمهٔ «شروع دیکته» هم می‌توانید ضبط را شروع/توقف کنید.
    Esc در حین ضبط، ضبط را لغو می‌کند.
    متن در حین ضبط به‌صورت زنده در پنل اضافه می‌شود و پس از رها کردن کلید، خروجی نهایی جای آن را می‌گیرد.
-   در حالت «خودکار»، پیش‌نمایش زنده با مدل فارسی است و تشخیص زبان/خروجی نهایی همچنان یک‌بار پس از پایان ضبط انجام می‌شود.
+   در حالت «خودکار»، پیش‌نمایش زنده با مدل فارسی و به‌شکل «فارسی خالص» است و تشخیص زبان/خروجی نهایی همچنان یک‌بار پس از پایان ضبط انجام می‌شود.
 
 ۴. وضعیت‌ها:
    «میکروفون آماده نیست»، «در حال بارگذاری مدل...»، «در حال ضبط...»، «در حال پردازش...»، «مقصد تغییر کرد».
@@ -799,8 +823,9 @@ const HELP_TEXT: &str = "راهنمای سریع — دیکتهٔ فارسی-ا�
 
 راهنمای کامل: دکمهٔ «باز کردن راهنمای کامل» یا فایل docs/guide.md";
 
-const LANG_OPTIONS: [&str; 3] = [
-    "خودکار (تشخیص زبان)",
+const LANG_OPTIONS: [&str; 4] = [
+    "خودکار (پیش‌فرض؛ فارسی خالص یا انگلیسی)",
+    "فارسی خالص",
     "فارسی + کلمات انگلیسی درون‌جمله",
     "انگلیسی خالص",
 ];
@@ -883,8 +908,9 @@ unsafe fn edit_text(h: &Hwnd) -> String {
 
 fn read_controls(ui: &Ui) -> Settings {
     let lang_mode = match unsafe { combo_sel(&ui.cb_lang) } {
-        Some(1) => LangMode::Fa,
-        Some(2) => LangMode::En,
+        Some(1) => LangMode::FaPure,
+        Some(2) => LangMode::FaMixed,
+        Some(3) => LangMode::En,
         _ => LangMode::Auto,
     };
     let insertion = match unsafe { combo_sel(&ui.cb_insert) } {
@@ -1388,7 +1414,7 @@ pub(crate) fn run(model_dir: &Path, cwd: &Path) {
             let v = wide(opt);
             SendMessageW(cb_lang.0, CB_ADDSTRING, 0, v.as_ptr() as isize);
         }
-        let lang_idx = match settings.lang_mode { LangMode::Auto => 0, LangMode::Fa => 1, LangMode::En => 2 };
+        let lang_idx = match settings.lang_mode { LangMode::Auto => 0, LangMode::FaPure => 1, LangMode::FaMixed => 2, LangMode::En => 3 };
         SendMessageW(cb_lang.0, CB_SETCURSEL, lang_idx, 0);
 
         for opt in INSERT_OPTIONS {

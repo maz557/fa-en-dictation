@@ -2,9 +2,9 @@
 
 **Offline Persian–English dictation for technical work on Windows** — mixed Persian/English sentences with tool names, identifiers and acronyms, aiming for **fewer manual corrections**.
 
-Native Win32 executable (~2.11 MB), no runtime, no telemetry, fully air-gappable. Built on vendored [tinyasr](https://github.com/dkaraush/tinyasr) (Apache-2.0).
+Native Win32 executable (~2.15 MB), no runtime, no telemetry, fully air-gappable. Built on vendored [tinyasr](https://github.com/dkaraush/tinyasr) (Apache-2.0).
 
-> Status: **v0.2.0 release candidate (local artifact; not pushed to GitHub).** This is a narrow, honest pilot build: one hold-to-talk recording path, declared insertion environment scope, failure recovery, simple technical vocabulary, and explicit out-of-scope items. Automated checks pass (19 unit tests, CLI smoke, GUI startup/single-instance smoke); **human insertion matrix G3, demand interviews G4 and positioning G5 are not yet run** — see [docs/VALIDATION_RESULTS.md](docs/VALIDATION_RESULTS.md).
+> Status: **v0.2.0 release candidate (local artifact; not pushed to GitHub).** This is a narrow, honest pilot build: one hold-to-talk recording path, declared insertion environment scope, failure recovery, simple technical vocabulary, and explicit out-of-scope items. Automated checks pass (26 unit tests, CLI smoke, GUI startup/single-instance smoke); **human insertion matrix G3, demand interviews G4 and positioning G5 are not yet run** — see [docs/VALIDATION_RESULTS.md](docs/VALIDATION_RESULTS.md).
 
 ---
 
@@ -12,15 +12,16 @@ Native Win32 executable (~2.11 MB), no runtime, no telemetry, fully air-gappable
 
 **دیکتهٔ آفلاین فارسی برای متن فنی حاوی اصطلاحات انگلیسی** — سبک، بومی ویندوز، بدون runtime و بدون ارسال داده به اینترنت.
 
+- **چهار حالت زبان:** «خودکار» (پیش‌فرض؛ TinyLID یا «فارسی خالص» یا «انگلیسی خالص» را انتخاب می‌کند)، «فارسی خالص» (پیش‌فرض زبان فارسی: هر واژهٔ انگلیسی شنیده‌شده با حروف فارسی نوشته می‌شود؛ مثلاً Windows ← ویندوز)، «فارسی + کلمات انگلیسی درون‌جمله» (حالت کمکی اختیاری برای حفظ شکل لاتین اصطلاحات) و «انگلیسی خالص». در «فارسی خالص» بایاس/شکل‌نمایش لاتین hotwords اعمال نمی‌شود.
 - نگه داشتن `Ctrl+Alt+Space` برای صحبت، رها کردن برای درج در برنامهٔ مقصد؛ `Esc` برای لغو.
 - سه روش درج: چسباندن (Ctrl+V با بازیابی محدود کلیپ‌بورد)، تایپ یونیکد، فقط کلیپ‌بورد.
 - در صورت تغییر مقصد یا شکست درج، متن در پنل می‌ماند و دکمهٔ «کپی متن» در دسترس است؛ هیچ fallback خاموش یا درج مجدد خودکار وجود ندارد.
 - **Undo سراسری در v0.2 وجود ندارد**؛ مسیر ایمن «لغو قبل از درج + نگه‌داشتن متن + کپی دستی» است.
 - محدودهٔ هدف اعلام‌شده (نیازمند آزمون دستی): Notepad، Word، Chrome (textarea/contenteditable)، VS Code (ویرایشگر)، Telegram (فیلد پیام). ترمینال و پنجره‌های elevated خارج از محدوده‌اند. **ماتریس دستی درج هنوز اجرا نشده است.**
-- واژه‌های فنی: `hotwords.txt` یک واژه در هر خط، اختیاری `واژه | شکل‌نمایش`؛ افزودن از برنامه و بازخوانی خودکار در شروع هر ضبط. boost مشترک ۱٫۳ (پیش‌فرض tinyasr؛ پس از مشاهدهٔ بیش‌تقویتی از ۲٫۰ کم شد). «Windows» از فهرست پیش‌فرض/نمونه حذف شد چون مدل آن را بدون تقویت هم می‌شناسد.
-- **نمایش زندهٔ متن هنگام ضبط:** کلمات در حین صحبت در پنل اضافه می‌شوند (Session استریمی tinyasr) و پس از رها کردن کلید، خروجی نهاییِ مسیر دسته‌ایِ آزموده‌شده جایگزین می‌شود. در حالت «خودکار»، پیش‌نمایش با مدل فارسیِ مقیم است و تشخیص زبان/مسیریابی نهایی همچنان یک‌بار پس از پایان ضبط انجام می‌شود.
+- واژه‌های فنی: `hotwords.txt` یک واژه در هر خط، اختیاری `واژه | شکل‌نمایش`؛ افزودن از برنامه و بازخوانی خودکار در شروع هر ضبط. boost مشترک ۱٫۳ (پیش‌فرض tinyasr؛ پس از مشاهدهٔ بیش‌تقویتی از ۲٫۰ کم شد). «Windows» از فهرست پیش‌فرض/نمونه حذف شد چون مدل آن را بدون تقویت هم می‌شناسد. در حالت «فارسی خالص» hotwords (هم bias و هم شکل‌نمایش) عمداً اعمال نمی‌شود؛ واژه‌های شناخته‌شده با فرهنگ واژگان فارسی‌نویسی و قاعدهٔ محافظه‌کارانه به حروف فارسی برگردانده می‌شوند.
+- **نمایش زندهٔ متن هنگام ضبط:** کلمات در حین صحبت در پنل اضافه می‌شوند (Session استریمی tinyasr) و پس از رها کردن کلید، خروجی نهاییِ مسیر دسته‌ایِ آزموده‌شده جایگزین می‌شود. در حالت «خودکار»، پیش‌نمایش با مدل فارسیِ مقیم و به‌شکل «فارسی خالص» است و تشخیص زبان/مسیریابی نهایی همچنان یک‌بار پس از پایان ضبط انجام می‌شود (فارسی خالص یا انگلیسی خالص).
 - مدل `fa` همیشه resident؛ `en-fa` فقط در صورت نیاز بارگذاری می‌شود؛ حالت دستی `tinylid` را بارگذاری نمی‌کند. جریان میکروفون قبل از ضبط آماده است و ۲۰۰ms پیش‌بافر دارد.
-- **هشدار حالت خودکار:** تشخیص زبان یک‌بار روی صدای ضبط با آستانهٔ ۰٫۶۵ انجام می‌شود. در آزمون کوچک ما روی ۴ جملهٔ انگلیسی فنیِ گفتار مصنوعی، احتمال تشخیص انگلیسی ۳۱٪–۵۸٪ بود و هر ۴ مورد به مدل فارسی مسیریابی شدند (WER خودکار ۰٫۴۵۶۵ در برابر ۰٫۱۹۵۷ با مدل انگلیسی). برای انگلیسی خالص، حالت «انگلیسی خالص» را دستی انتخاب کنید.
+- **هشدار حالت خودکار:** تشخیص زبان یک‌بار روی صدای ضبط با آستانهٔ ۰٫۶۵ انجام می‌شود. در آزمون کوچک ما روی ۴ جملهٔ انگلیسی فنیِ گفتار مصنوعی، احتمال تشخیص انگلیسی ۳۱٪–۵۸٪ بود و هر ۴ مورد به مدل فارسی مسیریابی شدند (WER خودکار ۰٫۴۵۶۵ در برابر ۰٫۱۹۵۷ با مدل انگلیسی). برای انگلیسی خالص، حالت «انگلیسی خالص» را دستی انتخاب کنید. در حالت خودکار اگر مدل زبان فارسی را انتخاب کند، خروجی «فارسی خالص» (حروف فارسی) است.
 - مسیریابی خودکار LID برای هر گفته در v0.2 **عرضه نشده** چون اعتبارسنجی با نمونه‌های موجود «inconclusive» بود؛ حالت Auto فعلی حفظ شده است.
 - بستن پنجره → سینی سیستم؛ راست‌کلیک → خروج. فقط یک نمونه اجرا می‌شود.
 
@@ -41,8 +42,9 @@ Small on-device Persian/English ASR is now a commodity. The job we own is narrow
 - **Insertion modes:** clipboard paste (default candidate; best-effort `CF_UNICODETEXT` save/restore only if clipboard is unchanged, never overwrites new clipboard content), Unicode `SendInput` typing, clipboard-only. Non-text clipboard formats may be lost in Paste mode; use clipboard-only if that matters.
 - **Failure detection & recovery:** explicit statuses (mic not ready, loading model, recording, processing, target changed, insertion failed), focus-change guard before and during insertion, transcript always kept in panel + Copy button. No silent fallback, no automatic re-insertion, no auto-send/command execution.
 - **No global Undo:** foreground window equality does not imply same field/caret/edit state, and character counts do not match Backspace behavior across ZWNJ/Unicode. Per-destination verified undo is backlog only.
-- **Live preview while recording:** a streaming tinyasr `Session` shows words in the panel as you speak; on key release the final text still comes from the validated batch full-context pass (and replaces the preview). Auto mode previews with the resident Persian model; final TinyLID routing is still one pass after recording and is unchanged. Streaming preview costs extra CPU and may lag on slow machines; the final result is not taken from the preview.
-- **Simple technical vocabulary:** shared context boost 1.3 (tinyasr upstream default; lowered from 2.0 after over-biasing was observed), one term per line, optional `term | canonical` (e.g. `fastapi | FastAPI`), add-from-text box, re-read on every recording. A `hotwords.txt` entry overrides a built-in term with the same case-insensitive name; within one file the first line wins. `Windows` was removed from built-in defaults and the example file because the model already recognizes it without biasing; add it to your own `hotwords.txt` if you want it biased. No per-term weights contract, no per-app profiles yet.
+- **Language modes — pure Persian is the default Persian:** four choices: **Auto** (default; TinyLID routes once per utterance to pure Persian or English-only), **Pure Persian** (default Persian: the fa model output is transliterated into Persian letters, e.g. Windows → ویندوز, Python → پایتون, FastAPI → فست‌ای‌پی‌آی; digits/punctuation are preserved and no Latin letters remain; hotword bias and Latin canonicalization are intentionally disabled in this mode), **Persian + inline English** (optional auxiliary mode preserving Latin tech terms and enabling hotwords), and **English-only**. Legacy `lang=fa` settings map to pure Persian; mixed mode is stored as `lang=fa_mixed`. Known technical/brand words use a curated dictionary and unknown words fall back to a conservative spelling rule set (`src/translit.rs`).
+- **Live preview while recording:** a streaming tinyasr `Session` shows words in the panel as you speak; on key release the final text still comes from the validated batch full-context pass (and replaces the preview). Auto mode previews with the resident Persian model in pure Persian form; final TinyLID routing is still one pass after recording and routes Persian to pure Persian and English to English-only. Streaming preview costs extra CPU and may lag on slow machines; the final result is not taken from the preview.
+- **Simple technical vocabulary:** shared context boost 1.3 (tinyasr upstream default; lowered from 2.0 after over-biasing was observed), one term per line, optional `term | canonical` (e.g. `fastapi | FastAPI`), add-from-text box, re-read on every recording. A `hotwords.txt` entry overrides a built-in term with the same case-insensitive name; within one file the first line wins. `Windows` was removed from built-in defaults and the example file because the model already recognizes it without biasing; add it to your own `hotwords.txt` if you want it biased. Hotwords (bias and canonical display) are intentionally disabled in Pure Persian mode. No per-term weights contract, no per-app profiles yet.
 - **Lazy loading & latency:** `fa` resident; `en-fa` lazy-loaded on first English utterance; manual mode skips `tinylid`; mic stream open before recording with 200 ms pre-roll.
 - **Tray + single instance**, settings persisted to `settings.txt` (see `settings.example.txt`), portable ZIP, checksums, Apache-2.0 LICENSE, third-party notices.
 
@@ -61,20 +63,20 @@ Targets: **Notepad** (baseline), **Word** (selection/AutoCorrect), **Chrome** (`
 
 | Metric | Result |
 |---|---|
-| Exe size | 2,105,344 bytes (~2.11 MB decimal / 2.01 MiB) |
+| Exe size | 2,147,328 bytes (~2.15 MB decimal / 2.05 MiB) |
 | Model bundle | 82,189,879 bytes (~82.2 MB decimal / 78.4 MiB; 5 files, checksums in THIRD_PARTY_NOTICES.md) |
-| Portable release | ~73.2 MB ZIP / ~84.4 MB extracted (20 files); exact final byte sizes and ZIP SHA-256 are in `dist/SHA256SUMS.txt`; clean-extraction audit in VALIDATION_RESULTS.md §8 |
-| FA model load | 430 ms (final run; 282–476 ms across runs) |
-| TinyLID load | 46 ms (final run; 45–96 ms across runs) |
-| EN-FA lazy load | 380 ms (final run; 230–380 ms across runs) |
-| RSS after FA (manual mode) | 66.6 MB |
-| RSS after both models + LID | 111.1 MB (+44.5 MB, ≈67% higher than manual baseline) |
-| Warm transcription, 8.52 s Persian sample | 725 ms (final run; 395–855 ms across runs) |
-| Warm transcription, synthetic English fixtures | 194–424 ms (final run; 113–424 ms across runs) |
-| GUI startup to ready status | 972–1139 ms across final 3 runs (949–1277 ms across observed runs; warm OS cache) |
-| Unit tests | 19 passed, 0 failed |
+| Portable release | ~73.2 MB ZIP / ~84.5 MB extracted (20 files); exact final byte sizes and ZIP SHA-256 are in `dist/SHA256SUMS.txt`; clean-extraction audit in VALIDATION_RESULTS.md §8 |
+| FA model load | 359 ms (final run; 282–476 ms across runs) |
+| TinyLID load | 83 ms (final run; 45–96 ms across runs) |
+| EN-FA lazy load | 357 ms (final run; 230–380 ms across runs) |
+| RSS after FA (manual mode) | 66.9 MB |
+| RSS after both models + LID | 111.1 MB (+44.2 MB, ≈66% higher than manual baseline) |
+| Warm transcription, 8.52 s Persian sample | 723 ms (final run; 395–855 ms across runs) |
+| Warm transcription, synthetic English fixtures | 212–370 ms (final run; 113–424 ms across runs) |
+| GUI startup to ready status | 951–1072 ms across final 3 runs (949–1277 ms across observed runs; warm OS cache) |
+| Unit tests | 26 passed, 0 failed |
 | Hotword bias screen (4 synthetic English fixtures, 46 words) | no-bias WER 0.1957 (9/46 edits; 7/12 term hits; 1 false insertion) → bias 1.3/1.5/2.0/3.0 and bias+canonical WER 0.0 (12/12 hits; negative sentence clean). Separate probe with "Windows" in hotwords: boost 2.0/1.5 turned "water" into "windows"; boost 1.3 kept "water". Shipped default boost is 1.3. Small TTS-only screen; formal G2 not completed |
-| LID screen | 4/4 synthetic English detected as en (p 0.31–0.58) but Auto chose fa; Auto/always-fa WER 0.4565 vs always-en 0.1957; outcome **inconclusive**, G1 not passed |
+| LID screen | 4/4 synthetic English detected as en (p 0.31–0.58) but Auto chose fa; Auto/always-fa WER 0.4565 vs always-en 0.1957; outcome **inconclusive**, G1 not passed. Auto now emits pure-Persian transliteration on its fa path |
 
 Timings are single-machine local measurements and varied noticeably between runs; they are not a controlled benchmark.
 
@@ -98,22 +100,23 @@ CLI modes:
 ```
 fa-en-dictation.exe gui
 fa-en-dictation.exe live
-fa-en-dictation.exe file <wav> [--lang fa|en] [--no-hotwords] [--boost N] [--no-text-layer]
+fa-en-dictation.exe file <wav> [--lang fa|fa_mixed|en] [--no-hotwords] [--boost N] [--no-text-layer]
 fa-en-dictation.exe lang <wav>
 fa-en-dictation.exe bench
-fa-en-dictation.exe stream <wav> [fa|en] [low|full] [boost]   # dev: time streaming preview events
+fa-en-dictation.exe stream <wav> [fa|fa_mixed|en] [low|full] [boost]   # dev: time streaming preview events
 ```
 
 ### Architecture
 
 ```
 src/
-  main.rs       CLI dispatch (gui | live | file | lang | bench) and shared transcription helper
+  main.rs       CLI dispatch (gui | live | file | lang | bench | stream) and shared transcription helper
   audio.rs      Resampler, WAV reader, cpal mono conversion
-  config.rs     settings.txt load/save (lang, device, insert, beep, text_layer)
+  config.rs     settings.txt load/save (lang: auto|fa_pure|fa_mixed|en, device, insert, beep, text_layer)
   hotwords.rs   parsing, bias terms, canonicalization, add_term
   lid.rs        TinyLID wrapper, baseline threshold, gated routing policy (unit-tested, not shipped)
-  textproc.rs   conservative Persian typography normalization
+  textproc.rs   conservative Persian typography normalization + output-layer dispatch
+  translit.rs   pure-Persian Latin-to-Persian transliteration (curated dictionary + fallback)
   inject.rs     clipboard get/set/guard, paste, Unicode typing, focus guard
   gui.rs        Win32 GUI, worker (lazy models, mic pre-roll, live streaming preview, batch final), tray, indicator
 scripts/

@@ -5,6 +5,7 @@ mod hotwords;
 mod inject;
 mod lid;
 mod textproc;
+mod translit;
 
 use std::io::Write;
 use std::path::Path;
@@ -114,9 +115,12 @@ pub(crate) fn transcribe_utterance(
     words: &[Hotword],
     boost: f32,
     text_layer: bool,
+    pure_persian: bool,
 ) -> Result<String, String> {
     let mut tr = Transcription::new(model, lang, tinyasr::DEFAULT_BEAM)?;
-    if !words.is_empty() && boost > 0.0 {
+    // Pure Persian mode deliberately ignores hotwords: Latin bias/canonical forms would push
+    // the model toward Latin output, and the transliteration layer owns the final spelling.
+    if !pure_persian && !words.is_empty() && boost > 0.0 {
         let terms = bias_terms(words);
         let refs: Vec<&str> = terms.iter().map(|s| s.as_str()).collect();
         tr.set_context_phrases(&refs, boost);
@@ -131,7 +135,7 @@ pub(crate) fn transcribe_utterance(
         }
     }
     let raw = parts.join("\n");
-    Ok(apply_output_layers(&raw, text_layer, words))
+    Ok(apply_output_layers(&raw, text_layer, words, pure_persian))
 }
 
 fn parse_file_flags(args: &[String]) -> Result<(Option<String>, bool, f32, bool), String> {
@@ -143,8 +147,8 @@ fn parse_file_flags(args: &[String]) -> Result<(Option<String>, bool, f32, bool)
     while i < args.len() {
         match args[i].as_str() {
             "--lang" => {
-                let v = args.get(i + 1).ok_or("--lang needs fa|en|auto")?;
-                if v == "fa" || v == "en" { lang = Some(v.clone()); } else { lang = None; }
+                let v = args.get(i + 1).ok_or("--lang needs fa|fa_mixed|en|auto")?;
+                if v == "fa" || v == "fa_mixed" || v == "en" { lang = Some(v.clone()); } else { lang = None; }
                 i += 2;
             }
             "--no-hotwords" => { no_hotwords = true; i += 1; }
@@ -169,9 +173,10 @@ fn run_file(path: &str, dir: &Path, root: &Path, flags: &[String]) -> Result<(),
         Some(l) => { println!("[LID] دستی: {l}"); l.to_string() }
         None => choose_lang(&lid, &audio),
     };
+    let pure_persian = lang == "fa";
     let words = if no_hotwords { Vec::new() } else { load_hotwords(root) };
     let (model, code) = if lang == "en" { (&mut en, "en") } else { (&mut fa, "fa") };
-    let text = transcribe_utterance(model, code, &audio, &words, boost, text_layer)?;
+    let text = transcribe_utterance(model, code, &audio, &words, boost, text_layer, pure_persian)?;
     if !text.trim().is_empty() {
         println!("{text}");
         let _ = set_clipboard_text(&text);
@@ -217,17 +222,24 @@ fn run_live(dir: &Path, root: &Path) -> Result<(), String> {
     let hw = load_hotwords(root);
     let terms = bias_terms(&hw);
     let refs: Vec<&str> = terms.iter().map(|s| s.as_str()).collect();
-    if !refs.is_empty() { sess.set_context_phrases(&refs, HOTWORD_BOOST); }
+    let pure_persian = code == "fa";
+    if !pure_persian && !refs.is_empty() { sess.set_context_phrases(&refs, HOTWORD_BOOST); }
 
     let mut full = String::new();
+    let publish = |full: &str| {
+        let text = apply_output_layers(full, true, &hw, pure_persian);
+        if !text.is_empty() {
+            println!("{text}");
+            let _ = set_clipboard_text(&text);
+        }
+    };
     for ev in sess.push(&warm) {
         if let Event::Commit(words) = ev {
             let line = join_words(&words);
             if !line.trim().is_empty() {
                 if !full.is_empty() { full.push(' '); }
                 full.push_str(&line);
-                println!("{line}");
-                let _ = set_clipboard_text(&full);
+                publish(&full);
             }
         }
     }
@@ -239,8 +251,7 @@ fn run_live(dir: &Path, root: &Path) -> Result<(), String> {
                 if !line.trim().is_empty() {
                     if !full.is_empty() { full.push(' '); }
                     full.push_str(&line);
-                    println!("{line}");
-                    let _ = set_clipboard_text(&full);
+                    publish(&full);
                 }
             }
         }
@@ -310,7 +321,7 @@ fn run_bench(dir: &Path, root: &Path) -> Result<(), String> {
         match read_wav(&p) {
             Ok(audio) => {
                 let t = Instant::now();
-                let text = transcribe_utterance(model, lang, &audio, &hw, HOTWORD_BOOST, true)?;
+                let text = transcribe_utterance(model, lang, &audio, &hw, HOTWORD_BOOST, true, false)?;
                 let ms = t.elapsed().as_secs_f64() * 1000.0;
                 println!("file.{name}.audio_s={:.2}", audio.len() as f64 / SAMPLE_RATE as f64);
                 println!("file.{name}.transcribe_ms={ms:.1}");
@@ -341,7 +352,7 @@ fn run_bench(dir: &Path, root: &Path) -> Result<(), String> {
             let name = path.file_name().unwrap_or_default().to_string_lossy().to_string();
             let Some(audio) = read_wav(&path.to_string_lossy()).ok() else { continue };
             let t = Instant::now();
-            let text = transcribe_utterance(&mut en, "en", &audio, &[], 0.0, true)?;
+            let text = transcribe_utterance(&mut en, "en", &audio, &[], 0.0, true, false)?;
             let ms = t.elapsed().as_secs_f64() * 1000.0;
             println!("fixture.{name}.audio_s={:.2}", audio.len() as f64 / SAMPLE_RATE as f64);
             println!("fixture.{name}.transcribe_ms={ms:.1}");
@@ -364,7 +375,8 @@ fn run_stream_file(path: &str, dir: &Path, root: &Path, lang: &str, low_cpu: boo
     let mut sess = Session::new(&model, lang, Options { low_cpu, ..Default::default() })?;
     let terms = bias_terms(&hw);
     let refs: Vec<&str> = terms.iter().map(|s| s.as_str()).collect();
-    if !refs.is_empty() && boost > 0.0 { sess.set_context_phrases(&refs, boost); }
+    let pure = lang == "fa";
+    if !pure && !refs.is_empty() && boost > 0.0 { sess.set_context_phrases(&refs, boost); }
     let chunk = SAMPLE_RATE as usize / 20;
     let t1 = Instant::now();
     let mut committed = String::new();
@@ -378,7 +390,8 @@ fn run_stream_file(path: &str, dir: &Path, root: &Path, lang: &str, low_cpu: boo
                     if !l.trim().is_empty() {
                         if !committed.is_empty() { committed.push(' '); }
                         committed.push_str(&l);
-                        println!("[{:6.0}ms] COMMIT: {}", t1.elapsed().as_secs_f64() * 1000.0, l);
+                        let shown = apply_output_layers(&l, true, &hw, pure);
+                        println!("[{:6.0}ms] COMMIT: {}", t1.elapsed().as_secs_f64() * 1000.0, shown);
                     }
                 }
                 Event::Partial { open, tail } => {
@@ -389,7 +402,8 @@ fn run_stream_file(path: &str, dir: &Path, root: &Path, lang: &str, low_cpu: boo
                         *partial = l.clone();
                         if !l.is_empty() {
                             *last_partial = l.clone();
-                            println!("[{:6.0}ms] PARTIAL: {}", t1.elapsed().as_secs_f64() * 1000.0, l);
+                            let shown = apply_output_layers(&l, true, &hw, pure);
+                            println!("[{:6.0}ms] PARTIAL: {}", t1.elapsed().as_secs_f64() * 1000.0, shown);
                         }
                     }
                 }
@@ -416,8 +430,8 @@ fn run_stream_file(path: &str, dir: &Path, root: &Path, lang: &str, low_cpu: boo
     let total_ms = t1.elapsed().as_secs_f64() * 1000.0;
     let audio_s = audio.len() as f64 / SAMPLE_RATE as f64;
     println!("[done] wall={:.1}ms audio={:.2}s rtf={:.3} max_push_ms={:.1}", total_ms, audio_s, total_ms / 1000.0 / audio_s, max_push_ms);
-    println!("[committed] {committed}");
-    println!("[last-partial] {last_partial}");
+    println!("[committed] {}", apply_output_layers(&committed, true, &hw, pure));
+    println!("[last-partial] {}", apply_output_layers(&last_partial, true, &hw, pure));
     Ok(())
 }
 
@@ -426,7 +440,7 @@ fn print_help() {
     println!("usage:");
     println!("  dictate gui                      launch the Windows GUI (default)");
     println!("  dictate live                     live microphone dictation to clipboard");
-    println!("  dictate file <wav> [--lang fa|en] [--no-hotwords] [--boost N] [--no-text-layer]");
+    println!("  dictate file <wav> [--lang fa|fa_mixed|en] [--no-hotwords] [--boost N] [--no-text-layer]");
     println!("  dictate stream <wav> [fa|en] [low|full] [boost]   (dev: time streaming Session preview)");
     println!("  dictate lang <wav>               run language identification");
     println!("  dictate bench                    measure load times, RSS, sample transcription");
@@ -463,7 +477,7 @@ fn main() {
                 let boost = args.get(5).and_then(|s| s.parse::<f32>().ok()).unwrap_or(HOTWORD_BOOST);
                 run_stream_file(p, &dir, &root, lang, low_cpu, boost)
             }
-            None => Err("استفاده: dictate stream <path.wav> [fa|en] [low|full] [boost]".into()),
+            None => Err("استفاده: dictate stream <path.wav> [fa|fa_mixed|en] [low|full] [boost]".into()),
         },
         "bench" => run_bench(&dir, &root),
         "help" | "--help" | "-h" => { print_help(); Ok(()) }

@@ -1,3 +1,4 @@
+# lang: auto (TinyLID -> pure Persian or English) | fa_pure (default Persian) | fa_mixed | en
 lang=auto
 device=
 insert=paste

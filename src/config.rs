@@ -5,7 +5,10 @@ use std::path::{Path, PathBuf};
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum LangMode {
     Auto,
-    Fa,
+    /// Persian-only: every Latin word is transliterated to Persian letters (default Persian).
+    FaPure,
+    /// Persian with inline English words kept in Latin script (optional mixed Persian mode).
+    FaMixed,
     En,
 }
 
@@ -51,8 +54,11 @@ pub(crate) fn parse_settings(text: &str) -> Settings {
             let v = v.trim();
             match k.trim() {
                 "lang" => {
-                    s.lang_mode = match v {
-                        "fa" => LangMode::Fa,
+                    // "fa" was the only Persian mode in older builds; it now means the default
+                    // Persian mode (pure). Mixed mode must be selected explicitly.
+                    s.lang_mode = match v.to_ascii_lowercase().as_str() {
+                        "fa" | "fa_pure" | "fa-pure" | "pure" => LangMode::FaPure,
+                        "fa_mixed" | "fa-mixed" | "fa+en" | "fa_en" | "fa-en" | "mixed" => LangMode::FaMixed,
                         "en" => LangMode::En,
                         _ => LangMode::Auto,
                     };
@@ -84,7 +90,8 @@ pub(crate) fn load_settings(root: &Path) -> Settings {
 pub(crate) fn save_settings(root: &Path, s: &Settings) {
     let lang = match s.lang_mode {
         LangMode::Auto => "auto",
-        LangMode::Fa => "fa",
+        LangMode::FaPure => "fa_pure",
+        LangMode::FaMixed => "fa_mixed",
         LangMode::En => "en",
     };
     let insertion = match s.insertion {
@@ -117,16 +124,29 @@ mod tests {
     }
 
     #[test]
+    fn legacy_fa_maps_to_pure_and_mixed_is_explicit() {
+        assert_eq!(parse_settings("lang=fa\n").lang_mode, LangMode::FaPure);
+        assert_eq!(parse_settings("lang=fa_pure\n").lang_mode, LangMode::FaPure);
+        assert_eq!(parse_settings("lang=fa_mixed\n").lang_mode, LangMode::FaMixed);
+        assert_eq!(parse_settings("lang=en\n").lang_mode, LangMode::En);
+        assert_eq!(parse_settings("lang=auto\n").lang_mode, LangMode::Auto);
+        assert_eq!(parse_settings("lang=unknown\n").lang_mode, LangMode::Auto);
+    }
+
+    #[test]
     fn roundtrip_save_load() {
         let dir = std::env::temp_dir().join(format!("fa-en-cfg-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let s = Settings { lang_mode: LangMode::Fa, device: "Dev".into(), autocopy: false, insertion: InsertMode::Clipboard, beep: false, text_layer: true };
+        let s = Settings { lang_mode: LangMode::FaMixed, device: "Dev".into(), autocopy: false, insertion: InsertMode::Clipboard, beep: false, text_layer: true };
         save_settings(&dir, &s);
         let got = load_settings(&dir);
-        assert_eq!(got.lang_mode, LangMode::Fa);
+        assert_eq!(got.lang_mode, LangMode::FaMixed);
         assert_eq!(got.device, "Dev");
         assert_eq!(got.insertion, InsertMode::Clipboard);
         assert!(!got.beep);
+        let s2 = Settings { lang_mode: LangMode::FaPure, ..s };
+        save_settings(&dir, &s2);
+        assert_eq!(load_settings(&dir).lang_mode, LangMode::FaPure);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

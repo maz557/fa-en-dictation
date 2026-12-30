@@ -4,14 +4,19 @@
 
 ### شروع سریع
 1. فایل ZIP را در یک پوشه استخراج کنید (مثلاً `C:\fa-en-dictation`) و `fa-en-dictation.exe` را اجرا کنید.
-2. زبان را انتخاب کنید: «خودکار» (پیش‌فرض)، «فارسی + کلمات انگلیسی درون‌جمله» یا «انگلیسی خالص». در حالت دستی مدل تشخیص زبان بارگذاری نمی‌شود.
-   - **هشدار حالت خودکار:** تشخیص زبان یک‌بار روی صدای ضبط انجام می‌شود و آستانهٔ فعلی ۰٫۶۵ است. در آزمون کوچک ما روی چهار جملهٔ انگلیسیِ فنیِ گفتار مصنوعی، مدل زبان احتمال انگلیسی را ۳۱٪ تا ۵۸٪ داد و در نتیجه مدل فارسی انتخاب شد و اصطلاحات فنی خراب شدند. برای دیکتهٔ انگلیسی خالص، حالت «انگلیسی خالص» را دستی انتخاب کنید.
+2. زبان را انتخاب کنید (چهار گزینه):
+   - **خودکار (پیش‌فرض):** تشخیص زبان یک‌بار روی صدای ضبط انجام می‌شود؛ اگر فارسی تشخیص داده شود خروجی **فارسی خالص** و اگر انگلیسی تشخیص داده شود **انگلیسی خالص** است.
+   - **فارسی خالص (پیش‌فرض زبان فارسی):** همهٔ واژه‌های انگلیسی که می‌شنوید با حروف فارسی نوشته می‌شوند؛ مثلاً Windows ← ویندوز، Python ← پایتون، FastAPI ← فست‌ای‌پی‌آی. ارقام و نشانه‌گذاری حفظ می‌شوند و هیچ حرف لاتینی در خروجی نمی‌ماند. در این حالت hotwords (هم bias و هم شکل‌نمایش لاتین) عمداً اعمال نمی‌شود.
+   - **فارسی + کلمات انگلیسی درون‌جمله:** حالت کمکی اختیاری برای وقتی که می‌خواهید اصطلاحات انگلیسی داخل جملهٔ فارسی لاتین بمانند و hotwords فعال باشد.
+   - **انگلیسی خالص.**
+   در حالت دستی مدل تشخیص زبان بارگذاری نمی‌شود. اگر `lang=fa` در settings.txt قدیمی دارید، اکنون به فارسی خالص تفسیر می‌شود؛ حالت ترکیبی با انتخاب گزینهٔ آن به‌صورت `lang=fa_mixed` ذخیره می‌شود.
+   - **هشدار حالت خودکار:** تشخیص زبان یک‌بار روی صدای ضبط انجام می‌شود و آستانهٔ فعلی ۰٫۶۵ است. در آزمون کوچک ما روی چهار جملهٔ انگلیسیِ فنیِ گفتار مصنوعی، مدل زبان احتمال انگلیسی را ۳۱٪ تا ۵۸٪ داد و در نتیجه مدل فارسی انتخاب شد؛ اکنون خروجی آن «فارسی خالص» (حروف فارسی) است. برای دیکتهٔ انگلیسی خالص، حالت «انگلیسی خالص» را دستی انتخاب کنید.
 3. روش درج را انتخاب کنید:
    - **چسباندن (Ctrl+V)** — پیش‌فرض فعلی برای متن بلند/مختلط. کلیپ‌بورد قبلی فقط اگر بین Paste و بازیابی عوض نشده باشد و فقط برای `CF_UNICODETEXT` بازیابی می‌شود؛ تصویر/فایل/قالب غنی ممکن است از دست برود. واژهٔ «atomic» دربارهٔ این مسیر به کار نمی‌رود.
    - **تایپ یونی‌کد** — ارسال کاراکترها با `SendInput` و `KEYEVENTF_UNICODE`.
    - **فقط کلیپ‌بورد** — متن فقط کپی می‌شود و خودتان Ctrl+V می‌زنید.
 4. در برنامهٔ مقصد، `Ctrl+Alt+Space` را نگه دارید، صحبت کنید و رها کنید. برای شروع/توقف با دکمه هم می‌توانید از پنجرهٔ برنامه استفاده کنید. `Esc` در حین ضبط، ضبط را لغو می‌کند.
-   - **نمایش زنده:** از شروع ضبط، کلمات در پنل به‌صورت زنده اضافه می‌شوند (پیش‌نمایش استریمی) و پس از رها کردن کلید، خروجی نهاییِ دسته‌ای جای پیش‌نمایش را می‌گیرد. در حالت «خودکار» پیش‌نمایش با مدل فارسی است تا مدل انگلیسی زودهنگام بارگذاری نشود؛ تشخیص زبان و مسیریابی نهایی همان کنونی است (یک‌بار پس از ضبط). پیش‌نمایش ممکن است روی دستگاه کند کمی عقب بماند یا متنش پیش از اصلاح نهایی متفاوت باشد؛ ملاک، خروجی نهایی است.
+   - **نمایش زنده:** از شروع ضبط، کلمات در پنل به‌صورت زنده اضافه می‌شوند (پیش‌نمایش استریمی) و پس از رها کردن کلید، خروجی نهاییِ دسته‌ای جای پیش‌نمایش را می‌گیرد. در حالت «خودکار» پیش‌نمایش با مدل فارسی و به‌شکل «فارسی خالص» است تا مدل انگلیسی زودهنگام بارگذاری نشود؛ تشخیص زبان و مسیریابی نهایی همان کنونی است (یک‌بار پس از ضبط: فارسی خالص یا انگلیسی خالص). پیش‌نمایش ممکن است روی دستگاه کند کمی عقب بماند یا متنش پیش از اصلاح نهایی متفاوت باشد؛ ملاک، خروجی نهایی است.
 
 ### وضعیت‌ها و بازیابی
 - وضعیت‌های روشن: میکروفون آماده نیست، در حال بارگذاری مدل، در حال ضبط، در حال پردازش، مقصد تغییر کرد، درج ناموفق.
@@ -27,7 +32,7 @@
 
 ### واژه‌های فنی
 - فایل `hotwords.txt` هر بار در شروع ضبط دوباره خوانده می‌شود.
-- هر خط یک واژه؛ قالب اختیاری `واژه | شکل‌نمایش` مثل `fastapi | FastAPI`. اگر واژه‌ای با فهرست پیش‌فرض داخلی هم‌نام باشد، خط شما جای آن را می‌گیرد (بدون حساسیت به بزرگی/کوچکی حروف)؛ هر واژه را فقط یک‌بار بنویسید چون اولین خط معتبر است. وزن هر واژه فعلاً قابل تنظیم نیست؛ boost مشترک `1.3` است (پیش‌فرض tinyasr؛ برای آزمایش از `--boost` در CLI استفاده شد). «Windows» از فهرست پیش‌فرض و نمونه حذف شد چون مدل آن را بدون تقویت هم می‌شناسد؛ اگر خواستید می‌توانید خودتان به `hotwords.txt` اضافه کنید.
+- هر خط یک واژه؛ قالب اختیاری `واژه | شکل‌نمایش` مثل `fastapi | FastAPI`. اگر واژه‌ای با فهرست پیش‌فرض داخلی هم‌نام باشد، خط شما جای آن را می‌گیرد (بدون حساسیت به بزرگی/کوچکی حروف)؛ هر واژه را فقط یک‌بار بنویسید چون اولین خط معتبر است. وزن هر واژه فعلاً قابل تنظیم نیست؛ boost مشترک `1.3` است (پیش‌فرض tinyasr؛ برای آزمایش از `--boost` در CLI استفاده شد). «Windows» از فهرست پیش‌فرض و نمونه حذف شد چون مدل آن را بدون تقویت هم می‌شناسد؛ اگر خواستید می‌توانید خودتان به `hotwords.txt` اضافه کنید. در حالت «فارسی خالص» hotwords اصلاً اعمال نمی‌شود (نه bias و نه شکل‌نمایش)؛ واژه‌های شناخته‌شده از فرهنگ فارسی‌نویسی و واژه‌های ناشناخته از قاعدهٔ آوانگاری محافظه‌کارانه به حروف فارسی می‌روند.
 - کادر «افزودن واژه فنی...» + دکمهٔ «افزودن» واژه را به `hotwords.txt` اضافه می‌کند.
 
 ### سینی سیستم و تک‌نمونه
@@ -38,11 +43,16 @@
 
 ### Quick start
 1. Extract the ZIP and run `fa-en-dictation.exe`.
-2. Choose language mode: Auto (default), Persian + inline English, or English-only. Manual mode never loads TinyLID.
-   - **Auto-mode caveat:** TinyLID runs once per recording with a 0.65 threshold. In our small synthetic English screen, p_en was 31–58%, so Auto chose the Persian model and technical terms were badly degraded. For English-only dictation, select English-only manually.
+2. Choose a language mode (four options):
+   - **Auto (default):** TinyLID runs once per recording and routes Persian to **Pure Persian** and English to **English-only**.
+   - **Pure Persian (default Persian):** the fa model output is transliterated into Persian letters; e.g. Windows → ویندوز, Python → پایتون, FastAPI → فست‌ای‌پی‌آی. Digits and punctuation are preserved and no Latin letters remain. Hotwords (bias and Latin canonical display) are intentionally disabled in this mode.
+   - **Persian + inline English:** optional auxiliary mixed mode that keeps English tech words in Latin and uses hotwords.
+   - **English-only.**
+   Manual modes never load TinyLID. A legacy `lang=fa` value now maps to Pure Persian; selecting the mixed option saves `lang=fa_mixed`.
+   - **Auto-mode caveat:** TinyLID runs once per recording with a 0.65 threshold. In our small synthetic English screen, p_en was 31–58%, so Auto chose the Persian model; in the current build that path emits Pure Persian transliteration. For English-only dictation, select English-only manually.
 3. Choose insertion mode: Paste (current default candidate for long mixed sentences; best-effort CF_UNICODETEXT save/restore only if clipboard is unchanged), Unicode typing, or Clipboard-only.
 4. Hold `Ctrl+Alt+Space` in the target app, speak, release. `Esc` cancels while recording.
-   - **Live preview:** words are appended to the panel while recording (streaming preview); on release the final batch-pass text replaces the preview. In Auto mode the preview uses the resident Persian model so the English model is not loaded early; final language detection/routing is unchanged (one pass after recording). On slow machines the preview may lag or differ from the final text; the final result is authoritative.
+   - **Live preview:** words are appended to the panel while recording (streaming preview); on release the final batch-pass text replaces the preview. In Auto mode the preview uses the resident Persian model in pure-Persian form so the English model is not loaded early; final language detection/routing is unchanged (one pass after recording: Pure Persian or English-only). On slow machines the preview may lag or differ from the final text; the final result is authoritative.
 
 ### Failure states and recovery
 - Explicit statuses: mic not ready, loading model, recording, processing, target changed, insertion failed.
@@ -54,6 +64,6 @@
 Notepad, Word, Chrome (`textarea` and `contenteditable` separately), VS Code editor, Telegram message field. Terminals and elevated windows are out of scope (use clipboard-only + manual paste). Never auto-send messages or execute commands.
 
 ### Hotwords and tray
-- `hotwords.txt` is re-read at each recording start. One term per line; optional `term | canonical` (e.g. `fastapi | FastAPI`). A file entry overrides a built-in default term with the same case-insensitive name; write each term once (the first line wins within a file). Shared boost is 1.3 (tinyasr upstream default); per-term weights are not part of the v0.2 contract. `Windows` was removed from built-in defaults and the example file because the model already recognizes it without biasing; add it to your own `hotwords.txt` if you want it biased.
+- `hotwords.txt` is re-read at each recording start. One term per line; optional `term | canonical` (e.g. `fastapi | FastAPI`). A file entry overrides a built-in default term with the same case-insensitive name; write each term once (the first line wins within a file). Shared boost is 1.3 (tinyasr upstream default); per-term weights are not part of the v0.2 contract. `Windows` was removed from built-in defaults and the example file because the model already recognizes it without biasing; add it to your own `hotwords.txt` if you want it biased. In Pure Persian mode hotwords are ignored by design (no bias, no Latin canonical display).
 - Add a term using the "افزودن واژه فنی..." box and "افزودن" button.
 - Closing the window hides to tray; right-click the tray icon and choose "خروج" to exit. Only one instance runs.
