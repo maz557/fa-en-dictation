@@ -1,6 +1,6 @@
 # Validation results — v0.2.1 (v0.2.0 baseline 2026-12-30; mixed-mode fix 2026-12-31)
 
-This report records **what was actually executed** in the build environment, with raw numbers and limitations. Gate names follow development plan v4.1: G0 demand/retention, G1 routing/fusion, G2 bias mechanism, G3 insertion, G4 positioning, G5 footprint honesty, G6 project vocabulary, G7 identifier grammar, G8 flywheel (earlier docs called demand G4 and positioning G5; mapping: old G4 → G0, old G5 → G4). It deliberately separates automated checks from pending human/pilot validation. Machine-readable outputs: [hotwords_bias_results.tsv](validation/hotwords_bias_results.tsv), [lid_triage_results.tsv](validation/lid_triage_results.tsv), [bench_output.txt](validation/bench_output.txt), and the manual checklist [PILOT_MATRIX.md](validation/PILOT_MATRIX.md).
+This report records **what was actually executed** in the build environment, with raw numbers and limitations. Gate names follow development plan v4.2: G0 demand/retention (segmented Pure vs Mixed), **G1a shipped-Auto human routing safety (mandatory, not yet run)**, **G1b per-utterance routing/fusion experiment (formerly G1)**, G2 bias mechanism, G3 insertion, G4 positioning, G5 footprint honesty, G6 project vocabulary, G7 identifier grammar, G8 flywheel (earlier docs called demand G4 and positioning G5; mapping: old G4 → G0, old G5 → G4; old G1 → G1b). It deliberately separates automated checks from pending human/pilot validation. Machine-readable outputs: [hotwords_bias_results.tsv](validation/hotwords_bias_results.tsv), [lid_triage_results.tsv](validation/lid_triage_results.tsv), [bench_output.txt](validation/bench_output.txt), and the manual checklist [PILOT_MATRIX.md](validation/PILOT_MATRIX.md).
 
 ## 1. Environment
 
@@ -20,11 +20,12 @@ This report records **what was actually executed** in the build environment, wit
 | Headless CLI smoke | **PASS** | `scripts/smoke-test.ps1` → `SMOKE_OK` |
 | GUI startup / ready / single-instance smoke | **PASS** | v0.2.1 build 3/3 runs, ready in 1.61–1.84 s (0.95–1.84 s across observed runs, machine load varies); second instance exited 0, first stayed alive |
 | Hotword bias (screening) | **POSITIVE SIGNAL — formal G2 not completed** | 4 synthetic English fixtures, 46 reference words; see §5 |
-| LID triage (G1) | **INCONCLUSIVE / not passed** | Only 3 local utterances + 4 synthetic TTS utterances; full protocol 24–30 human utterances not met; see §6 |
+| Auto-mode safety (G1a) | **NOT RUN** | Shipped Auto synthetic screen misrouted 4/4 English fixtures to Persian; Auto is experimental under D26; v0.2.2 fresh-install default fix pending; see §6 |
+| LID triage / X1 (G1b) | **INCONCLUSIVE / not passed** | Only 3 local utterances + 4 synthetic TTS utterances; full protocol 24–30 human utterances not met; see §6 |
 | Insertion matrix (G3) | **NOT RUN** | Requires human desktop test; checklist in `PILOT_MATRIX.md` |
 | Demand/retention (G0) / positioning (G4) | **NOT RUN** | No interviews or message test executed (old labels: G4 demand, G5 positioning) |
 | Footprint honesty (G5) | **LOCAL ONLY** | Local bench recorded; third-party reproducibility/README benchmark script pending |
-| Innovation gates (G6 project vocabulary / G7 grammar / G8 flywheel) | **NOT STARTED** | Planned in v0.3 after timeboxed spikes (plan v4.1 §7/§9) |
+| Innovation gates (G6 project vocabulary / G7 grammar / G8 flywheel) | **NOT STARTED** | Planned in v0.3.0 (A1 dual-script + A3 minimum) and v0.3.1 (A2 grammar) after timeboxed spikes (plan v4.2 §7/§9) |
 | Clean portable extraction | **PASS** | Final ZIP extracted to a fresh temp dir; version/smoke/GUI checks from extracted directory and archive audit passed (§8) |
 
 ## 3. Build artifacts and provenance
@@ -85,9 +86,9 @@ Observed relative WER error reduction vs no-bias: **100%** on this sample (9 →
 
 **Limitations that block a formal G2 claim:** n=4 synthetic sentences from one TTS voice, 46 reference words, 12 terms (not the planned 20-term human screen), no Persian or mixed-language speech, no human manual-correction counts, templated/known term list, all boosts 1.3–3.0 tied, and plain bias vs bias+canonicalization tied. This is a strong **screening signal** for the technical-vocabulary path, not a general accuracy claim or proof of G2.
 
-## 6. LID triage screen (G1: inconclusive)
+## 6. LID triage screen (G1b: inconclusive) and shipped Auto safety (G1a: not run)
 
-Protocol reference: plan §8.1. Script: `scripts/validation/run-lid-triage.ps1` writes `validation/lid_triage_results.tsv`. `tinylid` returns `en` probabilities; product Auto chooses `en` only at p ≥ 0.65 (existing baseline), else `fa`.
+Protocol reference: plan §9.1. Script: `scripts/validation/run-lid-triage.ps1` writes `validation/lid_triage_results.tsv`. `tinylid` returns `en` probabilities; product Auto chooses `en` only at p ≥ 0.65 (existing baseline), else `fa`.
 
 ### Synthetic English fixtures (forced no hotwords, no text layer)
 
@@ -113,7 +114,8 @@ Protocol reference: plan §8.1. Script: `scripts/validation/run-lid-triage.ps1` 
 
 - **Label: INCONCLUSIVE** for the plan §8.1 triage: only 7 utterances total (3 local + 4 synthetic), no speaker labels/diversity, no Persian/English mixed set, no duration buckets, no ordered switch sequences, no sticky evaluation, no confirmation set.
 - **Screening warning:** on all 4 synthetic English technical utterances TinyLID leaned English (0.31–0.58) but below the 0.65 Auto threshold, so Auto picked the Persian model and degraded technical terms (auto WER 0.4565 vs 0.1957 with English model). This is why the user guide warns to select English-only manually for English dictation; it is not evidence to lower the threshold without human data.
-- **G1 not passed.** Per-utterance routing/sticky policy remains unit-tested but unshipped (code marked gated, not in the UI). Current Auto (one LID pass per recording) remains the baseline; note that the table/text above was recorded before the pure-Persian default was added, so rerunning the script now makes Auto's chosen-`fa` path emit pure-Persian transliteration while the script pins the always-`fa` comparison column to `--lang fa_mixed` for raw WER comparability. TinyLID probabilities/chosen language are unchanged. Hotwords are independent and not blocked.
+- **G1b not passed (inconclusive).** Per-utterance routing/sticky policy remains unit-tested but unshipped (code marked gated, not in the UI). Current Auto (one LID pass per recording) remains the baseline; note that the table/text above was recorded before the pure-Persian default was added, so rerunning the script now makes Auto's chosen-`fa` path emit pure-Persian transliteration while the script pins the always-`fa` comparison column to `--lang fa_mixed` for raw WER comparability. TinyLID probabilities/chosen language are unchanged. Hotwords are independent and not blocked.
+- **G1a (shipped Auto safety, mandatory) is NOT RUN.** The same synthetic evidence that Auto misroutes English to Persian is why plan v4.2 (D26) treats Auto as experimental, requires a human Persian/English/mixed routing test (≥3 speakers, per-category counts, pre-registered misroute ceiling) before pilot recruitment/Auto recommendation, and schedules v0.2.2 to make fresh installs default to Pure Persian with a first-run mode choice (existing settings preserved). This is not yet implemented in v0.2.1.
 
 ## 7. Quantified size, latency, memory
 
@@ -159,10 +161,11 @@ Key-release-to-insertion latency, actual microphone capture quality, and inserti
 
 ## 9. Not run / manual and external validation still required
 
-- **G3 insertion matrix (blocking):** Notepad, Word (selection/AutoCorrect), Chrome `textarea`, Chrome `contenteditable`, VS Code editor, Telegram message field × Paste / Unicode typing / Clipboard-only, including ZWNJ, `snake_case`, digits, parentheses, selected-text replacement, focus-change guard, Esc cancel, clipboard guard, failure retention. See `validation/PILOT_MATRIX.md` — **NOT RUN**.
+- **G1a shipped-Auto human routing safety:** NOT RUN. Human Persian/English/mixed utterances through current Auto (≥3 speakers; per-category counts; English→Persian misroutes emphasized); mandatory before pilot recruitment and before Auto can be recommended as default again. v0.2.2 D26 fresh-install default Pure Persian + first-run mode choice is pending implementation.
+- **G3 insertion matrix (blocking):** Notepad, Word (selection/AutoCorrect), Chrome `textarea`, Chrome `contenteditable`, VS Code editor, Telegram message field × Paste (60 attempts) / Unicode typing (15) / Clipboard-only (5) per plan v4.2 §9.3, including ZWNJ, `snake_case`, digits, parentheses, selected-text replacement, focus-change guard, Esc cancel, clipboard guard, failure retention; report numerator/denominator per surface. See `validation/PILOT_MATRIX.md` — **NOT RUN**.
 - **Real speech quality:** no human mixed Persian–English benchmark, no WER/CER on real users, no identifier/casing accuracy study.
-- **G0 demand/retention interviews (8–10 + week-two follow-up)** and **G4 positioning test:** NOT RUN. **G5 footprint honesty:** local numbers exist; third-party reproducible benchmark script not yet published. **G6/G7/G8 innovation gates:** not started (v0.3 scope).
-- **LID confirmation (60–90 utterances, 6–8 new speakers):** NOT RUN (only relevant if G1 becomes promising).
+- **G0 demand/retention interviews (8–10 + week-two follow-up, segmented Pure vs Mixed with pre-registered primary-segment rule)** and **G4 positioning test (per segment):** NOT RUN. **G5 footprint honesty:** local numbers exist; third-party reproducible benchmark script not yet published. **G6/G7/G8 innovation gates:** not started (v0.3.0/v0.3.1 scope).
+- **G1b confirmation (60–90 utterances, 6–8 new speakers):** NOT RUN (only relevant if G1b per-utterance routing becomes promising; G1a is separate and mandatory).
 - **Fresh clean Windows VM test, installer, code signing:** not done; release is a portable ZIP.
 - **Automated tests for GUI injection paths:** `inject.rs` has unit tests for Win32 layout/clipboard and focus checks in code, but end-to-end insertion into third-party apps was not automated.
 - **Real-microphone GUI live preview and repeated-"Windows" retest:** streaming Session events were tested on WAV files (`stream` subcommand) and preview text merging is unit-tested, but real-mic GUI preview, release-to-insertion latency with preview active, and the reported repeated-Windows scenario need a human microphone retest. Window layout was measured at 150% display scale only.

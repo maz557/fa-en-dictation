@@ -1,7 +1,7 @@
 # v0.2.0 manual insertion & recovery pilot matrix
 
 Status: **NOT RUN in this build environment** (no automated microphone loopback / human dictation session).
-All rows below are pending a human desktop test on a clean Windows machine. Do not mark G3 as passed until this matrix is completed. Gate names follow plan v4.1: G0 demand/retention, G3 insertion, G4 positioning, G5 footprint honesty (old docs: G4 demand → G0; G5 positioning → G4).
+All rows below are pending a human desktop test on a clean Windows machine. Do not mark G3 as passed until this matrix is completed. Gate names follow plan v4.2: G0 demand/retention (segmented Pure vs Mixed), G1a shipped-Auto human routing safety (mandatory), G1b per-utterance routing/fusion experiment, G3 insertion, G4 positioning, G5 footprint honesty (old docs: G4 demand → G0; G5 positioning → G4; old G1 → G1b).
 
 ## Rules
 
@@ -48,7 +48,8 @@ All rows below are pending a human desktop test on a clean Windows machine. Do n
 
 ## G0 / G4 / G5 status
 
-- G0 (demand & retention, 8–10 interviews + 5-user pilot with week-two unprompted return): **NOT RUN**.
+- **G1a (shipped-Auto human routing safety, ≥3 speakers, per-category counts, pre-registered misroute ceiling): NOT RUN.** Auto remains experimental (D26); v0.2.2 fresh-install default Pure Persian + first-run mode choice is pending.
+- G0 (demand & retention, 8–10 interviews + 5-user pilot with week-two unprompted return, segmented Pure vs Mixed): **NOT RUN**.
 - G4 (positioning/message test): **NOT RUN**.
 - G5 (footprint honesty / third-party reproducible benchmark): **LOCAL ONLY** — local bench recorded; published `scripts/bench.ps1` and third-party rerun pending.
 - G6/G7/G8 (project vocabulary / identifier grammar / correction flywheel): **NOT STARTED** — v0.3 scope after timeboxed spikes.
