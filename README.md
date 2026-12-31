@@ -1,10 +1,25 @@
 # fa-en-dictation
 
-**Offline Persian–English dictation for technical work on Windows** — mixed Persian/English sentences with tool names, identifiers and acronyms, aiming for **fewer manual corrections**.
+**100% offline Persian–English dictation for technical work on Windows** — Pure Persian or mixed Persian/English sentences with tool names, identifiers and acronyms, aiming for **fewer manual corrections**.
 
-Native Win32 executable (~2.18 MB), no runtime, no telemetry, fully air-gappable. Built on vendored [tinyasr](https://github.com/dkaraush/tinyasr) (Apache-2.0).
+**Runs entirely on your PC — no internet connection, no account, no cloud API, no telemetry, no data leaves the machine.** Native Win32 executable (~2.18 MB) with the complete TinyASR model bundle (~82 MB) included in the release archive; after download it works air-gapped with no runtime and no background network calls. Built on vendored [tinyasr](https://github.com/dkaraush/tinyasr) (Apache-2.0).
 
-> Status: **v0.2.2 public pilot release — https://github.com/maz557/fa-en-dictation** (portable ZIP in [Releases](https://github.com/maz557/fa-en-dictation/releases/tag/v0.2.2)). v0.2.2 adds the D26 Auto-default safety fix on top of v0.2.1 (fresh installs default to Pure Persian with a first-run mode choice; Auto is labelled experimental; existing settings are preserved). This is a narrow, honest pilot build: one hold-to-talk recording path, declared insertion environment scope, failure recovery, simple technical vocabulary, and explicit out-of-scope items. Automated checks pass (34 unit tests, CLI smoke, GUI startup/single-instance smoke including first-run dialog); **human insertion matrix G3, demand/retention gate G0 and positioning gate G4 are not yet run** (gate names follow plan v4.2; footprint-honesty G5 is local-only pending third-party rerun; Auto-mode human safety test G1a is not yet run) — see [docs/VALIDATION_RESULTS.md](docs/VALIDATION_RESULTS.md) and [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md).
+> Status: **v0.2.3 public pilot release — https://github.com/maz557/fa-en-dictation** (portable ZIP and optional per-user installer in [Releases](https://github.com/maz557/fa-en-dictation/releases/tag/v0.2.3)). v0.2.3 adds an optional per-user installer and autostart plus real UI screenshots on top of v0.2.2 (D26 fresh-install default Pure Persian + first-run mode chooser, Auto experimental, existing settings preserved). This is a narrow, honest pilot build: one hold-to-talk recording path, declared insertion environment scope, failure recovery, simple technical vocabulary, and explicit out-of-scope items. Automated checks pass (35 unit tests, CLI smoke, GUI startup/single-instance smoke including first-run dialog, installer silent-install check); **human insertion matrix G3, demand/retention gate G0 and positioning gate G4 are not yet run** (gate names follow plan v4.2; footprint-honesty G5 is local-only pending third-party rerun; Auto-mode human safety test G1a is not yet run) — see [docs/VALIDATION_RESULTS.md](docs/VALIDATION_RESULTS.md) and [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md).
+
+### Offline & privacy by design
+
+- **No network code path:** the application has no HTTP/cloud client, analytics or telemetry dependencies; it links only `cpal` (audio I/O) and vendored TinyASR. It never signs in, syncs, or uploads anything.
+- **Models ship with the release:** `fa.tzf`, `en-fa.tzf`, `tinylid.bin`, `silero_vad.onnx`, `tinypar.tpar` are bundled inside the portable ZIP and the per-user installer; nothing is downloaded at runtime or on first use. Disconnect the network and dictation still works.
+- **Local data only:** audio is processed in memory and is not saved or transmitted; settings and vocabulary are plain-text local files in the app folder. No telemetry or crash uploader exists.
+
+### Screenshots (actual UI)
+
+<p>
+  <img src="docs/assets/first-run.png" width="470" alt="First-run mode chooser with Pure Persian, Mixed, English and experimental Auto">
+  <img src="docs/assets/main-window.png" width="470" alt="Main window of fa-en-dictation">
+</p>
+
+*Actual fa-en-dictation windows on Windows 11 (150% display scale): the fresh-install mode chooser with example outputs, and the main window. A real-microphone demo GIF is not fabricated; recording one is part of the pending human pilot validation.*
 
 ---
 
@@ -18,8 +33,11 @@ Native Win32 executable (~2.18 MB), no runtime, no telemetry, fully air-gappable
 
 ## فارسی (خلاصه)
 
-**دیکتهٔ آفلاین فارسی برای متن فنی حاوی اصطلاحات انگلیسی** — سبک، بومی ویندوز، بدون runtime و بدون ارسال داده به اینترنت.
+**دیکتهٔ ۱۰۰٪ آفلاین فارسی برای متن فنی حاوی اصطلاحات انگلیسی** — سبک، بومی ویندوز، بدون runtime و بدون ارسال داده به اینترنت.
 
+- **کاملاً آفلاین و خصوصی (مزیت اصلی):** همهٔ تشخیص گفتار روی همان رایانه با مدل‌های TinyASR همراه بسته انجام می‌شود؛ برنامه هیچ کد/سرویس شبکه، حساب کاربری، API ابری یا تلمتری ندارد و هیچ داده‌ای از دستگاه خارج نمی‌شود. همهٔ مدل‌ها (~۸۲ مگابایت) داخل ZIP پرتابل و نصب‌کننده هستند و در زمان اجرا چیزی دانلود نمی‌شود؛ می‌توانید اینترنت را قطع کنید و دیکته بگیرید. صدا فقط در حافظه پردازش می‌شود و ذخیره یا ارسال نمی‌شود؛ تنظیمات و واژگان فایل‌های متنی محلی‌اند.
+
+- **نصب‌کنندهٔ per-user و اجرای خودکار اختیاری (v0.2.3):** نصب‌کنندهٔ Inno Setup بدون دسترسی مدیر در `%LOCALAPPDATA%\Programs\fa-en-dictation` نصب می‌کند و میان‌بر منوی شروع (و اختیاری دسکتاپ)، تسک اختیاری «اجرای خودکار با ویندوز» (مقدار `FaEnDictation` در HKCU Run) و حذف‌کننده دارد؛ چک‌باکس «اجرای خودکار با ویندوز» در پایین پنجرهٔ برنامه همان مقدار را تغییر می‌دهد. ZIP پرتابل همچنان مسیر اصلی است؛ فایل‌های اجرایی امضانشده ممکن است هشدار SmartScreen بدهند.
 - **نقش‌ها و منبع مدل:** طراحی محصول، تعیین نیازمندی‌ها، تصمیم‌های طراحی، نظارت و تست: **maz557** (https://github.com/maz557). کدنویسی و پیاده‌سازی: **هوش مصنوعی (OpenCode)** زیر نظر و بازبینی ایشان. موتور و مدل‌های زبانی: **TinyASR** (https://github.com/dkaraush/tinyasr و مدل‌ها از https://huggingface.co/TelegramMessenger/TinyASR — مجوز Apache-2.0)؛ تشخیص فعالیت صوتی با **Silero VAD** (https://github.com/snakers4/silero-vad — مجوز MIT)؛ YODAS v3 (CC BY 3.0). فایل‌های مدل در گیت commit نمی‌شوند؛ مجوزها، منبع و SHA-256 هر فایل در THIRD_PARTY_NOTICES.md آمده است.
 
 - **چهار حالت زبان:** «خودکار» (**آزمایشی**؛ TinyLID یا «فارسی خالص» یا «انگلیسی خالص» را انتخاب می‌کند)، «فارسی خالص» (پیش‌فرض نصب تازه و پیش‌فرض زبان فارسی: هر واژهٔ انگلیسی شنیده‌شده با حروف فارسی نوشته می‌شود؛ مثلاً Windows ← ویندوز)، «فارسی + انگلیسی درون‌جمله» (حالت ترکیبی: واژه‌های فنی موجود در لغت‌نامهٔ فنی مثل «ویندوز → Windows»، «فست‌ای‌پی‌آی → FastAPI» و «گیت‌هاب → GitHub» به شکل لاتین برمی‌گردند، ارقام فارسی به لاتین تبدیل می‌شوند و hotwords فعال است) و «انگلیسی خالص». در «فارسی خالص» بایاس/شکل‌نمایش لاتین hotwords اعمال نمی‌شود و خروجی هیچ حرف لاتینی ندارد.
@@ -47,7 +65,7 @@ Native Win32 executable (~2.18 MB), no runtime, no telemetry, fully air-gappable
 
 Small on-device Persian/English ASR is now a commodity. The job we own is narrower: **a Persian-speaking developer or technical writer dictating mixed Persian–English text with tool names, identifiers and acronyms**. Package size and offline operation are reasons to try it; **fewer manual corrections** is the reason to keep it.
 
-### What v0.2.1 includes
+### What v0.2.3 includes
 
 - **One reliable recording path:** hold `Ctrl+Alt+Space` (RegisterHotKey + GetAsyncKeyState polling — no global low-level keyboard hook), release to transcribe and insert. Buttons and `Esc` cancel are also available; start is blocked until model and microphone are ready.
 - **Recording indicator:** small topmost, click-through popup shown while recording; optional beep.
@@ -59,11 +77,12 @@ Small on-device Persian/English ASR is now a commodity. The job we own is narrow
 - **Mixed-mode technical glossary:** in Persian + inline English mode, Persian-script technical terms already present in the curated dictionary are restored to canonical Latin in final text and live preview (e.g. ویندوز → Windows, فست‌ای‌پی‌آی → FastAPI); Persian/Arabic-Indic digits become ASCII; common Persian homographs (راست/پول/بین/کش/نود/…) and stopwords stay untouched; user hotwords are applied first and can override the built-in mapping. Pure Persian stays Latin-free.
 - **Simple technical vocabulary:** shared context boost 1.3 (tinyasr upstream default; lowered from 2.0 after over-biasing was observed), one term per line, optional `term | canonical` (e.g. `fastapi | FastAPI`), add-from-text box, re-read on every recording. A `hotwords.txt` entry overrides a built-in term with the same case-insensitive name; within one file the first line wins. `Windows` was removed from built-in defaults and the example file because the model already recognizes it without biasing; add it to your own `hotwords.txt` if you want it biased. Hotwords (bias and canonical display) are intentionally disabled in Pure Persian mode. No per-term weights contract, no per-app profiles yet.
 - **Lazy loading & latency:** `fa` resident; `en-fa` lazy-loaded on first English utterance; manual mode skips `tinylid`; mic stream open before recording with 200 ms pre-roll.
+- **Optional per-user installer + autostart (v0.2.3):** Inno Setup installer installs under `%LOCALAPPDATA%\Programs\fa-en-dictation` with no admin rights, creates Start Menu (and optional desktop) shortcuts, offers an optional "Start fa-en-dictation when I sign in" task writing `FaEnDictation` to `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, and removes it on uninstall. The main window has an "اجرای خودکار با ویندوز" checkbox toggling the same value. Portable ZIP remains primary; unsigned binaries may trigger SmartScreen.
 - **Tray + single instance**, settings persisted to `settings.txt` (see `settings.example.txt`), portable ZIP, checksums, Apache-2.0 LICENSE, third-party notices.
 
 ### Planned next (plan v4.2 roadmap — not built yet)
 
-1. **Validation first (v0.2.2 shipped D26):** human Auto routing test G1a (before pilot recruitment), insertion matrix G3 with explicit attempt denominators, clean-Windows VM test, segmented demand/retention G0 and positioning G4 (Pure-primary vs Mixed-primary), formal human G2 bias screen, and real-mic Pure Persian/mixed retests.
+1. **Validation first (v0.2.2/v0.2.3 shipped D26 + installer):** human Auto routing test G1a (before pilot recruitment), insertion matrix G3 with explicit attempt denominators, clean-Windows VM test, segmented demand/retention G0 and positioning G4 (Pure-primary vs Mixed-primary), formal human G2 bias screen, and real-mic Pure Persian/mixed retests.
 2. **v0.3.0 differentiation:** **dual-script project-aware vocabulary** (A1: local offline scan with secret-file exclusions and token quarantine, review UI proposing Latin canonical + Persian display forms, approved terms feed biasing, Mixed/English canonical casing, and the personal Pure Persian transliteration dictionary), **A3 minimum** (editable transcript + "Remember this term", explicit approval only, no clipboard monitoring, plain-text dual-script vocabulary backward compatible with `hotwords.txt`), **opt-in local pilot-stats export** (no telemetry), and the **two-segment benchmark harness/protocol** (Mixed + Pure Persian, with consent/licensing); A1 is gated by G6 and A3 by G8.
 3. **v0.3.1:** **spoken-identifier grammar** (A2: snake_case, camelCase, paths, versions and canonical acronyms — active in mixed Persian+English and English modes only, disabled in Pure Persian), designed from real pilot identifier samples (G7).
 4. **X1 routing/fusion** only if the optional per-utterance experiment G1b shows a material mixed-text effect; inconclusive means close it. Pure Persian default remains free of Latin letters throughout.
@@ -83,20 +102,20 @@ Targets: **Notepad** (baseline), **Word** (selection/AutoCorrect), **Chrome** (`
 
 | Metric | Result |
 |---|---|
-| Exe size | 2,177,024 bytes (~2.18 MB decimal / 2.08 MiB) |
+| Exe size | 2,183,168 bytes (~2.18 MB decimal / 2.08 MiB) |
 | Model bundle | 82,189,879 bytes (~82.2 MB decimal / 78.4 MiB; 5 files, checksums in THIRD_PARTY_NOTICES.md) |
-| Portable release | ~73.2 MB ZIP / ~84.6 MB extracted (20 files); exact final byte sizes and ZIP SHA-256 are in `dist/SHA256SUMS.txt`; clean-extraction audit in VALIDATION_RESULTS.md §8 |
-| FA model load | 941 ms (final run; 282–941 ms across runs) |
-| TinyLID load | 129 ms (final run; 45–129 ms across runs) |
-| EN-FA lazy load | 891 ms (final run; 230–891 ms across runs) |
-| RSS after FA (manual mode) | 66.9 MB |
-| RSS after both models + LID | 111.1 MB (+44.2 MB, ≈66% higher than manual baseline) |
-| Warm transcription, 8.52 s Persian sample | 1221 ms (final run; 395–1265 ms across runs) |
-| Warm transcription, synthetic English fixtures | 357–514 ms (final run; 113–514 ms across runs) |
+| Portable release | ~73.2 MB ZIP / ~84.7 MB extracted (22 files); exact final byte sizes and ZIP SHA-256 are in `dist/SHA256SUMS.txt`; clean-extraction audit in VALIDATION_RESULTS.md §8 |
+| FA model load | 905 ms (final run; 282–941 ms across runs) |
+| TinyLID load | 130 ms (final run; 45–130 ms across runs) |
+| EN-FA lazy load | 759 ms (final run; 230–891 ms across runs) |
+| RSS after FA (manual mode) | 67.2 MB |
+| RSS after both models + LID | 111.8 MB (+44.6 MB, ≈66% higher than manual baseline) |
+| Warm transcription, 8.52 s Persian sample | 1149 ms (final run; 395–1265 ms across runs) |
+| Warm transcription, synthetic English fixtures | 346–511 ms (final run; 113–514 ms across runs) |
 | GUI startup to ready status | 1488 ms existing-settings / 2242 ms fresh first-run in final tests (949–2242 ms across observed runs; warm OS cache) |
-| Unit tests | 34 passed, 0 failed |
+| Unit tests | 35 passed, 0 failed |
 | Mixed-mode glossary | 6 tests: Windows/11 user examples, ZWNJ/phrase variants, ambiguous Persian homographs untouched, hotword override, pure-mode isolation, live preview |
-| Auto-default safety (D26 / v0.2.2) | fresh install shows first-run mode chooser and writes `lang=fa_pure` by default; choosing mixed radio writes `lang=fa_mixed`; existing saved settings are preserved; **34/34 tests pass** |
+| Auto-default safety (D26 / v0.2.2) | fresh install shows first-run mode chooser and writes `lang=fa_pure` by default; choosing mixed radio writes `lang=fa_mixed`; existing saved settings are preserved; **35/35 tests pass** |
 | Hotword bias screen (4 synthetic English fixtures, 46 words) | no-bias WER 0.1957 (9/46 edits; 7/12 term hits; 1 false insertion) → bias 1.3/1.5/2.0/3.0 and bias+canonical WER 0.0 (12/12 hits; negative sentence clean). Separate probe with "Windows" in hotwords: boost 2.0/1.5 turned "water" into "windows"; boost 1.3 kept "water". Shipped default boost is 1.3. Small TTS-only screen; formal G2 not completed |
 | LID screen (G1b) | 4/4 synthetic English detected as en (p 0.31–0.58) but Auto chose fa; Auto/always-fa WER 0.4565 vs always-en 0.1957; outcome **inconclusive**, G1b not passed. Auto now emits pure-Persian transliteration on its fa path; shipped Auto human routing safety (G1a) is **NOT RUN** and Auto remains experimental (D26) |
 

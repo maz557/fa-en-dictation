@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.3 (2026-12-31)
+
+- **Offline-first positioning emphasis:** README (Persian/English) and the GitHub About description/topics explicitly lead with **100% offline/local execution, bundled TinyASR models, no internet, no account, no cloud API, no telemetry, no data leaving the PC** as a core advantage, in addition to the pure/mixed technical differentiation.
+- **Optional per-user installer (Inno Setup):** `fa-en-dictation-v0.2.3-win-x64-setup.exe` installs under `%LOCALAPPDATA%\Programs\fa-en-dictation` with no admin rights (PrivilegesRequired=lowest), Start Menu shortcut, optional desktop shortcut, optional "Start when I sign in" task writing `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\FaEnDictation`, optional launch after install, and uninstaller that removes the Run value. Installer source in `installer\fa-en-dictation.iss`, build script `scripts\build-installer.ps1`; excludes personal `settings.txt` and refuses to build if stage contains it. Portable ZIP remains primary.
+- **In-app optional autostart:** new checkbox «اجرای خودکار با ویندوز» in the main window toggles the same HKCU Run value via `src/autostart.rs` (native advapi32, no admin, no service/task); initial state read from registry; errors revert checkbox and show notice.
+- **README visuals:** real v0.2.3 UI screenshots added at the top (`docs/assets/first-run.png`, `docs/assets/main-window.png`); no fake demo GIFs — real-mic GIF remains a human pilot task. Plan v4.2 updated with D31 and Appendix C (public-repo advisor scorecard response: 65/100 rank 7/9, surface-only limitation, actions).
+- **Tests/verification:** 35 unit tests pass (new autostart command-line test); CLI/GUI smokes pass; installer silent-install test → installed app smoke/GUI; extracted ZIP audit; first-run dialog and autostart checkbox tested. Exe bytes and installer/ZIP hashes updated on release.
+
 ## 0.2.2 (2026-12-31)
 
 - **D26 Auto-default safety fix (plan v4.2):** fresh installs now default to **Pure Persian** and show a first-run mode chooser with one example output per mode (Pure: «ویندوز ۱۱ را چک کن», Mixed: «Windows 11 را چک کن», English: "Check Windows 11."); Auto is labelled experimental until the human routing test G1a passes. Existing saved settings (including `lang=auto`, `fa_pure`, `fa_mixed`, `en`) are preserved and bypass the dialog. Closing the first-run dialog saves Pure Persian. `Settings::default()` and unknown/missing settings now fall back to `fa_pure`; `settings.example.txt` updated.

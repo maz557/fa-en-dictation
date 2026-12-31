@@ -1,6 +1,6 @@
 # Build a clean portable ZIP release and its SHA256SUMS.txt.
 param(
-  [string]$Version = "0.2.2",
+  [string]$Version = "0.2.3",
   [string]$Configuration = "release"
 )
 $ErrorActionPreference = "Stop"
@@ -33,6 +33,9 @@ foreach ($doc in @("guide.md","DEVELOPMENT_PLAN.md","VALIDATION_RESULTS.md")) {
   $src = Join-Path "docs" $doc
   if (-not (Test-Path $src)) { throw "missing doc $doc" }
   Copy-Item $src (Join-Path (Join-Path $stage "docs") $doc)
+}
+if (Test-Path (Join-Path $root "docs\assets")) {
+  Copy-Item "docs\assets" (Join-Path $stage "docs\assets") -Recurse -Force
 }
 New-Item -ItemType Directory -Force -Path (Join-Path $stage "docs\validation") | Out-Null
 foreach ($vf in @("PILOT_MATRIX.md","hotwords_bias_results.tsv","lid_triage_results.tsv","bench_output.txt")) {

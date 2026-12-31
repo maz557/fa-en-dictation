@@ -795,6 +795,7 @@ const ID_HELP_CLOSE: u16 = 111;
 const ID_INSERT: u16 = 112;
 const ID_ADDTERM: u16 = 113;
 const ID_TERM: u16 = 114;
+const ID_AUTOSTART: u16 = 115;
 const ID_TRAY_OPEN: u16 = 201;
 const ID_TRAY_EXIT: u16 = 202;
 const ID_FIRST_PURE: u16 = 301;
@@ -849,6 +850,7 @@ const HELP_TEXT: &str = "راهنمای سریع — دیکتهٔ فارسی-ا�
    با کادر «افزودن واژه فنی...» و دکمهٔ افزودن، واژه به فایل اضافه می‌شود.
 
 ۷. Undo سراسری در v0.2 وجود ندارد؛ Esc قبل از درج و نگه‌داشتن متن در پنل، مسیر ایمن بازیابی است.
+   گزینهٔ «اجرای خودکار با ویندوز» در پایین پنجره، مقدار HKCU Run را اضافه/حذف می‌کند (بدون دسترسی مدیر).
    بستن پنجره برنامه را به سینی سیستم می‌برد؛ خروج از منوی راست‌کلیک سینی.
 
 راهنمای کامل: دکمهٔ «باز کردن راهنمای کامل» یا فایل docs/guide.md";
@@ -892,6 +894,7 @@ struct Ui {
     cb_dev: Hwnd,
     cb_insert: Hwnd,
     chk_beep: Hwnd,
+    chk_autostart: Hwnd,
     btn_start: Hwnd,
     btn_stop: Hwnd,
     btn_clear: Hwnd,
@@ -1009,6 +1012,22 @@ fn on_settings_changed() {
         let s = read_controls(ui);
         save_settings(cwd, &s);
         *shared.settings.lock().unwrap() = s;
+    }
+}
+
+fn on_autostart_changed() {
+    let Some(ui) = UI.get() else { return; };
+    let checked = unsafe { SendMessageW(ui.chk_autostart.0, BM_GETCHECK, 0, 0) == 1 };
+    match crate::autostart::set_enabled(checked) {
+        Ok(()) => refresh_status_notice(if checked {
+            "اجرای خودکار با ویندوز فعال شد".into()
+        } else {
+            "اجرای خودکار با ویندوز غیرفعال شد".into()
+        }),
+        Err(e) => {
+            refresh_status_notice(format!("تغییر اجرای خودکار ناموفق بود: {e}"));
+            unsafe { SendMessageW(ui.chk_autostart.0, BM_SETCHECK, if checked { 0 } else { 1 }, 0); }
+        }
     }
 }
 
@@ -1356,6 +1375,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: usize, lp: isize) ->
                     ID_HELP_DOC => open_full_guide(),
                     ID_HELP_CLOSE => { unsafe { DestroyWindow(hwnd) }; }
                     ID_BEEP | ID_LANG | ID_DEV | ID_INSERT => on_settings_changed(),
+                    ID_AUTOSTART => on_autostart_changed(),
                     _ => {}
                 }
             }
@@ -1548,6 +1568,7 @@ pub(crate) fn run(model_dir: &Path, cwd: &Path) {
         let _btn_copy = mk("BUTTON", "کپی متن", WS_TABSTOP, 0, 172, 572, 96, 30, ID_COPY);
         let btn_clear = mk("BUTTON", "پاک کردن", WS_TABSTOP, 0, 278, 572, 96, 30, ID_CLEAR);
         let _btn_help = mk("BUTTON", "راهنما (F1)", WS_TABSTOP, 0, 384, 572, 100, 30, ID_HELP);
+        let chk_autostart = mk("BUTTON", "اجرای خودکار با ویندوز", BS_AUTOCHECKBOX | WS_TABSTOP, 0, 520, 574, 266, 26, ID_AUTOSTART);
         let lbl_hint = mk("STATIC", "نگه داشتن Ctrl+Alt+Space = صحبت • رها کردن = درج • Esc = لغو • بستن پنجره = سینی سیستم", SS_NOPREFIX, WS_EX_RTLREADING, 12, 610, 808, 24, 0);
         let _ = (lbl_insert, btn_hot, btn_add, lbl_hint);
 
@@ -1565,6 +1586,7 @@ pub(crate) fn run(model_dir: &Path, cwd: &Path) {
         let ins_idx = match settings.insertion { InsertMode::Paste => 0, InsertMode::Typing => 1, InsertMode::Clipboard => 2 };
         SendMessageW(cb_insert.0, CB_SETCURSEL, ins_idx, 0);
         SendMessageW(chk_beep.0, BM_SETCHECK, if settings.beep { 1 } else { 0 }, 0);
+        SendMessageW(chk_autostart.0, BM_SETCHECK, if crate::autostart::is_enabled() { 1 } else { 0 }, 0);
 
         let host = cpal::default_host();
         let default_dev = host.default_input_device().and_then(|d| d.name().ok()).unwrap_or_default();
@@ -1585,7 +1607,7 @@ pub(crate) fn run(model_dir: &Path, cwd: &Path) {
         if !devs.is_empty() { SendMessageW(cb_dev.0, CB_SETCURSEL, dev_idx, 0); }
 
         let ui = Ui {
-            lbl_status, lbl_info, edit_text, cb_lang, cb_dev, cb_insert, chk_beep,
+            lbl_status, lbl_info, edit_text, cb_lang, cb_dev, cb_insert, chk_beep, chk_autostart,
             btn_start, btn_stop, btn_clear, edit_term,
             last: Mutex::new(LastShown {
                 status: String::new(), info: String::new(), text: "\u{0}".into(),

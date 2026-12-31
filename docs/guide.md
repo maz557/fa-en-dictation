@@ -1,9 +1,13 @@
-# راهنمای کاربر — fa-en-dictation v0.2.2 / User guide
+# راهنمای کاربر — fa-en-dictation v0.2.3 / User guide
 
 ## فارسی
 
+### آفلاین و حریم خصوصی
+- برنامه کاملاً آفلاین است: هیچ اتصال شبکه‌ای، حساب کاربری، API ابری یا تلمتری ندارد. مدل‌ها داخل ZIP/نصب‌کننده هستند و چیزی در زمان اجرا دانلود نمی‌شود.
+- صدا فقط در حافظه برای تشخیص پردازش می‌شود و ذخیره یا ارسال نمی‌شود؛ تنظیمات و فهرست واژگان فایل‌های متنی محلی کنار برنامه‌اند.
+
 ### شروع سریع
-1. فایل ZIP را در یک پوشه استخراج کنید (مثلاً `C:\fa-en-dictation`) و `fa-en-dictation.exe` را اجرا کنید.
+1. یا نصب‌کنندهٔ per-user (`fa-en-dictation-v0.2.3-win-x64-setup.exe`، بدون دسترسی مدیر) را اجرا کنید، یا ZIP را در یک پوشه استخراج کنید (مثلاً `C:\fa-en-dictation`) و `fa-en-dictation.exe` را اجرا کنید. در پایین پنجره، چک‌باکس «اجرای خودکار با ویندوز» اجرای خودکار در ورود به ویندوز را فعال/غیرفعال می‌کند (HKCU Run؛ بدون دسترسی مدیر).
 2. در اولین اجرا (نصب تازه) یک پنجرهٔ انتخاب حالت زبان نمایش داده می‌شود که پیش‌فرض توصیه‌شدهٔ آن «فارسی خالص» است و نمونهٔ خروجی هر حالت را نشان می‌دهد؛ این انتخاب ذخیره می‌شود و بعداً از منوی «زبان» قابل تغییر است. اگر فایل settings.txt از قبل داشته باشید (کاربر قدیمی)، تنظیمات شما حفظ می‌شود و این پنجره نمایش داده نمی‌شود.
    زبان را انتخاب کنید (چهار گزینه):
    - **خودکار (پیش‌فرض):** تشخیص زبان یک‌بار روی صدای ضبط انجام می‌شود؛ اگر فارسی تشخیص داده شود خروجی **فارسی خالص** و اگر انگلیسی تشخیص داده شود **انگلیسی خالص** است.
@@ -37,13 +41,18 @@
 - کادر «افزودن واژه فنی...» + دکمهٔ «افزودن» واژه را به `hotwords.txt` اضافه می‌کند.
 
 ### سینی سیستم و تک‌نمونه
+- گزینهٔ «اجرای خودکار با ویندوز» مقدار `FaEnDictation` را در `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` اضافه/حذف می‌کند؛ نصب‌کننده هم در صورت انتخاب تسک اختیاری همین کار را می‌کند و حذف نصب آن را پاک می‌کند.
 - بستن پنجره برنامه را به سینی سیستم می‌برد. راست‌کلیک روی آیکن سینی → «خروج» برای بستن کامل.
 - فقط یک نمونه از برنامه اجرا می‌شود؛ اجرای دوم پنجرهٔ موجود را نمایش می‌دهد.
 
 ## English
 
+### Offline & privacy
+- The app is fully offline: no network connection, account, cloud API or telemetry; models are bundled in the ZIP/installer and nothing is downloaded at runtime.
+- Audio is processed in memory only and is not saved or transmitted; settings and vocabulary are local plain-text files beside the app.
+
 ### Quick start
-1. Extract the ZIP and run `fa-en-dictation.exe`.
+1. Run the optional per-user installer (`fa-en-dictation-v0.2.3-win-x64-setup.exe`, no admin required) or extract the ZIP and run `fa-en-dictation.exe`. The "اجرای خودکار با ویندوز" checkbox at the bottom of the main window toggles optional autostart via HKCU Run (no administrator rights).
 2. On a fresh install, a first-run mode chooser opens with Pure Persian recommended by default and one example output per mode; the choice is saved and can be changed later from the Language menu. Existing users with a settings.txt keep their saved settings and skip this dialog.
    Choose a language mode (four options):
    - **Auto (default):** TinyLID runs once per recording and routes Persian to **Pure Persian** and English to **English-only**.
@@ -68,4 +77,5 @@ Notepad, Word, Chrome (`textarea` and `contenteditable` separately), VS Code edi
 ### Hotwords and tray
 - `hotwords.txt` is re-read at each recording start. One term per line; optional `term | canonical` (e.g. `fastapi | FastAPI`). A file entry overrides a built-in default term with the same case-insensitive name; write each term once (the first line wins within a file). Shared boost is 1.3 (tinyasr upstream default); per-term weights are not part of the v0.2 contract. `Windows` was removed from built-in defaults and the example file because the model already recognizes it without biasing; add it to your own `hotwords.txt` if you want it biased. In Pure Persian mode hotwords are ignored by design (no bias, no Latin canonical display).
 - Add a term using the "افزودن واژه فنی..." box and "افزودن" button.
+- The "اجرای خودکار با ویندوز" checkbox controls `FaEnDictation` in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; the installer's optional autostart task uses the same value and the uninstaller removes it.
 - Closing the window hides to tray; right-click the tray icon and choose "خروج" to exit. Only one instance runs.

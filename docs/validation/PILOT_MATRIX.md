@@ -8,6 +8,7 @@ All rows below are pending a human desktop test on a clean Windows machine. Do n
 - Test in this order: Notepad (baseline) → Word (selection/AutoCorrect) → Chrome `textarea` → Chrome `contenteditable` → VS Code editor → Telegram message field.
 - Terminals and elevated windows are out of scope; verify only that no automatic insertion happens there and clipboard-only + manual paste works.
 - Log per app and per insertion method (Paste / Unicode typing / Clipboard-only): attempts, passes, failures.
+- **Pre-registered sampling targets (plan v4.2 §9.3):** Paste 60 attempts total (10 per declared destination), Unicode typing 15 attempts total (sampled across destinations), Clipboard-only 5 attempts total. Report numerator/denominator per surface and method; do not average away a blocking error.
 - Check stored **logical character order** (select-all + copy into a plain editor; do not judge only by visual RTL rendering).
 - Blocking error = insertion into wrong destination, damage to prior text, or clipboard loss that is not disclosed/recoverable. One blocking error fails the gate.
 - Never include personal audio/transcripts in the public repo; use synthetic or consented text.
@@ -35,16 +36,24 @@ All rows below are pending a human desktop test on a clean Windows machine. Do n
 | 17 | Tray + single instance | Close window; relaunch exe; tray exit | Hides to tray; second launch focuses first; tray exit quits | PARTIAL: scripted startup/single-instance smoke only, tray menu manual | |
 | 18 | Clipboard-only mode | Record in any app | Text copied only; no keystrokes sent; manual Ctrl+V works | NOT RUN | |
 
+## Scripted checks for v0.2.3 (not a substitute for human G3)
+
+- First-run mode chooser on fresh install (no settings.txt): PASS via GUI smoke — dialog auto-clicked, `settings.txt` written with `lang=fa_pure`; choosing Mixed radio writes `lang=fa_mixed`; existing settings skip dialog and remain byte-identical.
+- Autostart toggle in main window: PASS via scripted click (HKCU Run `FaEnDictation` added then removed).
+- Per-user Inno Setup installer: silent install with optional autostart task, installed-app CLI/GUI smoke and uninstaller registry cleanup verified; installer excludes `settings.txt`; see VALIDATION_RESULTS §7.
+- Human G3/G1a/G0/G4 remain NOT RUN.
+
 ## Summary table (fill after pilot)
 
-| Destination | Paste attempts/pass | Typing attempts/pass | Blocking errors | Decision |
-|---|---:|---:|---:|---|
-| Notepad | 0/0 | 0/0 | — | pending |
-| Word | 0/0 | 0/0 | — | pending |
-| Chrome textarea | 0/0 | 0/0 | — | pending |
-| Chrome contenteditable | 0/0 | 0/0 | — | pending |
-| VS Code editor | 0/0 | 0/0 | — | pending |
-| Telegram message field | 0/0 | 0/0 | — | pending |
+| Destination | Paste attempts/pass (target 10) | Typing attempts/pass (15 total sampled) | Clipboard-only (5 total) | Blocking errors | Decision |
+|---|---:|---:|---:|---:|---|
+| Notepad | 0/0 | 0/0 | — | — | pending |
+| Word | 0/0 | 0/0 | — | — | pending |
+| Chrome textarea | 0/0 | 0/0 | — | — | pending |
+| Chrome contenteditable | 0/0 | 0/0 | — | — | pending |
+| VS Code editor | 0/0 | 0/0 | — | — | pending |
+| Telegram message field | 0/0 | 0/0 | — | — | pending |
+| **Total** | **0/60** | **0/15** | **0/5** | — | **pending** |
 
 ## G0 / G4 / G5 status
 
