@@ -33,7 +33,9 @@ pub(crate) struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            lang_mode: LangMode::Auto,
+            // D26 (plan v4.2): fresh installs default to Pure Persian; Auto is experimental
+            // until the human G1a routing test passes. Existing saved settings are preserved.
+            lang_mode: LangMode::FaPure,
             device: String::new(),
             autocopy: false,
             insertion: InsertMode::Paste,
@@ -45,6 +47,11 @@ impl Default for Settings {
 
 pub(crate) fn settings_path(root: &Path) -> PathBuf {
     root.join("settings.txt")
+}
+
+/// True when the app has no saved settings yet (fresh install / first run).
+pub(crate) fn is_fresh_install(root: &Path) -> bool {
+    !settings_path(root).exists()
 }
 
 pub(crate) fn parse_settings(text: &str) -> Settings {
@@ -60,7 +67,8 @@ pub(crate) fn parse_settings(text: &str) -> Settings {
                         "fa" | "fa_pure" | "fa-pure" | "pure" => LangMode::FaPure,
                         "fa_mixed" | "fa-mixed" | "fa+en" | "fa_en" | "fa-en" | "mixed" => LangMode::FaMixed,
                         "en" => LangMode::En,
-                        _ => LangMode::Auto,
+                        "auto" => LangMode::Auto,
+                        _ => LangMode::FaPure,
                     };
                 }
                 "device" => s.device = v.to_string(),
@@ -130,7 +138,21 @@ mod tests {
         assert_eq!(parse_settings("lang=fa_mixed\n").lang_mode, LangMode::FaMixed);
         assert_eq!(parse_settings("lang=en\n").lang_mode, LangMode::En);
         assert_eq!(parse_settings("lang=auto\n").lang_mode, LangMode::Auto);
-        assert_eq!(parse_settings("lang=unknown\n").lang_mode, LangMode::Auto);
+        assert_eq!(parse_settings("lang=unknown\n").lang_mode, LangMode::FaPure);
+        assert_eq!(parse_settings("").lang_mode, LangMode::FaPure);
+    }
+
+    #[test]
+    fn fresh_install_defaults_to_pure_and_exists_check_tracks_save() {
+        assert_eq!(Settings::default().lang_mode, LangMode::FaPure);
+        let dir = std::env::temp_dir().join(format!("fa-en-cfg-fresh-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(is_fresh_install(&dir));
+        save_settings(&dir, &Settings::default());
+        assert!(!is_fresh_install(&dir));
+        assert_eq!(load_settings(&dir).lang_mode, LangMode::FaPure);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

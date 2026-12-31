@@ -3,7 +3,7 @@
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::thread;
 use std::time::Duration;
@@ -11,7 +11,7 @@ use std::time::Duration;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use tinyasr::{Event, Models, Options, Session};
 
-use crate::config::{InsertMode, LangMode, Settings, load_settings, save_settings};
+use crate::config::{InsertMode, LangMode, Settings, is_fresh_install, load_settings, save_settings};
 use crate::hotwords::{Hotword, add_term, bias_terms, load_hotwords};
 use crate::{
     HOTWORD_BOOST, Resampler, SAMPLE_RATE, apply_output_layers, detect_lang, foreground_window,
@@ -158,6 +158,15 @@ mod tests {
         assert_eq!(pt.apply(ev2).as_deref(), Some("FastAPI works"));
         let ev3 = vec![Event::Partial { open: vec![w("works")], tail: vec![] }];
         assert_eq!(pt.apply(ev3), None);
+    }
+
+    #[test]
+    fn first_run_choice_maps_default_to_pure() {
+        use crate::config::LangMode;
+        assert_eq!(super::first_run_mode(0), LangMode::FaPure);
+        assert_eq!(super::first_run_mode(1), LangMode::FaMixed);
+        assert_eq!(super::first_run_mode(2), LangMode::En);
+        assert_eq!(super::first_run_mode(3), LangMode::Auto);
     }
 
     #[test]
@@ -707,6 +716,8 @@ mod win {
         pub fn GetCursorPos(pt: *mut POINT) -> i32;
         pub fn FindWindowW(class: *const u16, title: *const u16) -> HWND;
         pub fn MessageBeep(kind: u32) -> i32;
+        pub fn IsDialogMessageW(hwnd: HWND, msg: *mut MSG) -> i32;
+        pub fn CheckRadioButton(hwnd: HWND, first: i32, last: i32, check: i32) -> i32;
     }
     #[link(name = "shell32")]
     unsafe extern "system" {
@@ -747,6 +758,7 @@ const BM_SETCHECK: u32 = 0x00F1;
 const WS_CHILD: u32 = 0x4000_0000;
 const WS_VISIBLE: u32 = 0x1000_0000;
 const WS_TABSTOP: u32 = 0x0001_0000;
+const WS_GROUP: u32 = 0x0002_0000;
 const WS_VSCROLL: u32 = 0x0020_0000;
 const WS_CAPTION: u32 = 0x00C0_0000;
 const WS_SYSMENU: u32 = 0x0008_0000;
@@ -762,6 +774,7 @@ const WS_EX_NOACTIVATE: u32 = 0x0800_0000;
 
 const SS_NOPREFIX: u32 = 0x0080;
 const BS_AUTOCHECKBOX: u32 = 0x0003;
+const BS_AUTORADIOBUTTON: u32 = 0x0009;
 const CBS_DROPDOWNLIST: u32 = 0x0003;
 const ES_MULTILINE: u32 = 0x0004;
 const ES_AUTOVSCROLL: u32 = 0x0040;
@@ -784,6 +797,11 @@ const ID_ADDTERM: u16 = 113;
 const ID_TERM: u16 = 114;
 const ID_TRAY_OPEN: u16 = 201;
 const ID_TRAY_EXIT: u16 = 202;
+const ID_FIRST_PURE: u16 = 301;
+const ID_FIRST_MIXED: u16 = 302;
+const ID_FIRST_EN: u16 = 303;
+const ID_FIRST_AUTO: u16 = 304;
+const ID_FIRST_CONTINUE: u16 = 305;
 
 const SW_HIDE: i32 = 0;
 const SW_SHOW: i32 = 5;
@@ -801,7 +819,7 @@ const MF_STRING: u32 = 0;
 const HELP_TEXT: &str = "راهنمای سریع — دیکتهٔ فارسی-انگلیسی (v0.2)
 
 ۱. زبان را انتخاب کنید:
-• خودکار (پیش‌فرض): زبان با مدل تشخیص زبان روی صدای همین ضبط انتخاب می‌شود؛ اگر فارسی انتخاب شود، خروجی «فارسی خالص» است و اگر انگلیسی انتخاب شود، «انگلیسی خالص».
+• خودکار (آزمایشی تا پاس شدن G1a): زبان با مدل تشخیص زبان روی صدای همین ضبط انتخاب می‌شود؛ اگر فارسی انتخاب شود، خروجی «فارسی خالص» است و اگر انگلیسی انتخاب شود، «انگلیسی خالص». در نصب تازه پیش‌فرض «فارسی خالص» است و در اجرای اول حالت زبان انتخاب می‌شود.
 • فارسی خالص: مدل fa، همهٔ واژه‌های انگلیسی با حروف فارسی نوشته می‌شوند (مثلاً Windows ← ویندوز).
 • فارسی + کلمات انگلیسی درون‌جمله: مدل fa؛ واژه‌های فنی شناخته‌شده (مثل ویندوز) به شکل لاتین برمی‌گردند (Windows) و ارقام فارسی به لاتین تبدیل می‌شوند؛ hotwords فعال است.
 • انگلیسی خالص: مدل en-fa.
@@ -836,7 +854,7 @@ const HELP_TEXT: &str = "راهنمای سریع — دیکتهٔ فارسی-ا�
 راهنمای کامل: دکمهٔ «باز کردن راهنمای کامل» یا فایل docs/guide.md";
 
 const LANG_OPTIONS: [&str; 4] = [
-    "خودکار (پیش‌فرض؛ فارسی خالص یا انگلیسی)",
+    "خودکار (آزمایشی؛ تشخیص زبان اعتبارسنجی‌نشده)",
     "فارسی خالص",
     "فارسی + کلمات انگلیسی درون‌جمله",
     "انگلیسی خالص",
@@ -1052,6 +1070,100 @@ unsafe fn child(parent: HWND, inst: HINSTANCE, s: f64, font: usize, class: &str,
     };
     unsafe { SendMessageW(hw, WM_SETFONT, font, 1) };
     Hwnd(hw)
+}
+
+static FIRST_RUN_CHOICE: AtomicU8 = AtomicU8::new(0);
+
+fn first_run_mode(choice: u8) -> LangMode {
+    match choice {
+        1 => LangMode::FaMixed,
+        2 => LangMode::En,
+        3 => LangMode::Auto,
+        _ => LangMode::FaPure,
+    }
+}
+
+unsafe extern "system" fn first_run_wndproc(hwnd: HWND, msg: u32, wp: usize, lp: isize) -> LRESULT {
+    match msg {
+        WM_COMMAND => {
+            let id = (wp & 0xFFFF) as u16;
+            match id {
+                ID_FIRST_PURE | ID_FIRST_MIXED | ID_FIRST_EN | ID_FIRST_AUTO => {
+                    let choice = match id {
+                        ID_FIRST_MIXED => 1,
+                        ID_FIRST_EN => 2,
+                        ID_FIRST_AUTO => 3,
+                        _ => 0,
+                    };
+                    FIRST_RUN_CHOICE.store(choice, Ordering::SeqCst);
+                    unsafe { CheckRadioButton(hwnd, ID_FIRST_PURE as i32, ID_FIRST_AUTO as i32, id as i32); }
+                }
+                ID_FIRST_CONTINUE => { unsafe { DestroyWindow(hwnd); } }
+                _ => {}
+            }
+            0
+        }
+        WM_CLOSE => { unsafe { DestroyWindow(hwnd); } 0 }
+        WM_DESTROY => { unsafe { PostQuitMessage(0); } 0 }
+        _ => unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
+    }
+}
+
+/// First-run mode chooser for fresh installs (plan v4.2 D26). Defaults to Pure Persian;
+/// Auto is labelled experimental until the human G1a routing test passes.
+fn show_first_run_choice(inst: HINSTANCE, s: f64, font: usize, font_bold: usize) -> LangMode {
+    FIRST_RUN_CHOICE.store(0, Ordering::SeqCst);
+    unsafe {
+        let class_name = wide("FaEnDictationFirstRun");
+        let wc = WNDCLASSEXW {
+            cb_size: std::mem::size_of::<WNDCLASSEXW>() as u32,
+            style: 0,
+            wnd_proc: Some(first_run_wndproc),
+            cls_extra: 0,
+            wnd_extra: 0,
+            instance: inst,
+            icon: LoadIconW(std::ptr::null_mut(), 32512 as *const u16),
+            cursor: LoadCursorW(std::ptr::null_mut(), 32512 as *const u16),
+            background: 6 as HBRUSH,
+            menu_name: std::ptr::null(),
+            class_name: class_name.as_ptr(),
+            icon_sm: std::ptr::null_mut(),
+        };
+        RegisterClassExW(&wc);
+        let title = wide("fa-en-dictation — انتخاب حالت زبان (اجرای اول)");
+        let style = WS_CAPTION | WS_SYSMENU | WS_VISIBLE;
+        let mut frame = RECT { left: 0, top: 0, right: (760.0 * s).round() as i32, bottom: (410.0 * s).round() as i32 };
+        let _ = AdjustWindowRectEx(&mut frame, style, 0, 0);
+        let fw = frame.right - frame.left;
+        let fh = frame.bottom - frame.top;
+        let sw = GetSystemMetrics(0);
+        let sh = GetSystemMetrics(1);
+        let x = ((sw - fw) / 2).max(0);
+        let y = ((sh - fh) / 2).max(0);
+        let hw = CreateWindowExW(0, class_name.as_ptr(), title.as_ptr(), style, x, y, fw, fh, std::ptr::null_mut(), std::ptr::null_mut(), inst, std::ptr::null_mut());
+        if hw.is_null() { return LangMode::FaPure; }
+        let _ = child(hw, inst, s, font_bold, "STATIC", "انتخاب حالت زبان برای شروع", SS_NOPREFIX, WS_EX_RTLREADING, 16, 12, 728, 26, 0);
+        let _ = child(hw, inst, s, font, "STATIC", "این انتخاب ذخیره می‌شود و بعداً از منوی «زبان» قابل تغییر است. نمونهٔ خروجی هر حالت کنار آن آمده است.", SS_NOPREFIX, WS_EX_RTLREADING, 16, 40, 728, 36, 0);
+        let pure = child(hw, inst, s, font, "BUTTON", "فارسی خالص (پیش‌فرض توصیه‌شده) — مثال: «ویندوز ۱۱ را چک کن»", WS_TABSTOP | WS_GROUP | BS_AUTORADIOBUTTON, 0, 18, 86, 724, 26, ID_FIRST_PURE);
+        SendMessageW(pure.0, BM_SETCHECK, 1, 0);
+        let _ = child(hw, inst, s, font, "BUTTON", "فارسی + کلمات انگلیسی درون‌جمله — مثال: «Windows 11 را چک کن»", WS_TABSTOP | BS_AUTORADIOBUTTON, 0, 18, 118, 724, 26, ID_FIRST_MIXED);
+        let _ = child(hw, inst, s, font, "BUTTON", "انگلیسی خالص — مثال: Check Windows 11.", WS_TABSTOP | BS_AUTORADIOBUTTON, 0, 18, 150, 724, 26, ID_FIRST_EN);
+        let _ = child(hw, inst, s, font, "BUTTON", "خودکار — آزمایشی (تشخیص زبان هنوز اعتبارسنجی انسانی نشده)", WS_TABSTOP | BS_AUTORADIOBUTTON, 0, 18, 182, 724, 26, ID_FIRST_AUTO);
+        let _ = child(hw, inst, s, font, "STATIC", "توجه: در آزمون مصنوعی، حالت خودکار ۴ جملهٔ انگلیسی از ۴ را اشتباه فارسی تشخیص داد؛ تا پاس شدن تست انسانی G1a، پیش‌فرض نصب تازه «فارسی خالص» است و حالت خودکار آزمایشی می‌ماند.", SS_NOPREFIX, WS_EX_RTLREADING, 18, 216, 724, 48, 0);
+        let _ = child(hw, inst, s, font, "STATIC", "با بستن این پنجره، حالت «فارسی خالص» ذخیره می‌شود.", SS_NOPREFIX, WS_EX_RTLREADING, 18, 274, 724, 24, 0);
+        let _ = child(hw, inst, s, font_bold, "BUTTON", "ادامه (ذخیره و اجرا)", WS_TABSTOP | WS_GROUP | 0x0001, 0, 508, 322, 234, 36, ID_FIRST_CONTINUE);
+        ShowWindow(hw, SW_SHOW);
+        UpdateWindow(hw);
+        SetForegroundWindow(hw);
+        let mut msg: MSG = std::mem::zeroed();
+        while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
+            if IsDialogMessageW(hw, &mut msg) == 0 {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+        }
+        first_run_mode(FIRST_RUN_CHOICE.load(Ordering::SeqCst))
+    }
 }
 
 fn show_help() {
@@ -1319,7 +1431,8 @@ pub(crate) fn run(model_dir: &Path, cwd: &Path) {
         let _ = cls_name;
     }
 
-    let settings = load_settings(cwd);
+    let fresh_install = is_fresh_install(cwd);
+    let mut settings = load_settings(cwd);
     let shared = Arc::new(Shared::new(settings.clone()));
     let _ = SHARED.set(shared.clone());
     let _ = CWD.set(cwd.to_path_buf());
@@ -1355,6 +1468,25 @@ pub(crate) fn run(model_dir: &Path, cwd: &Path) {
             SetForegroundWindow(existing);
             return;
         }
+        let first_run_class = wide("FaEnDictationFirstRun");
+        let existing_first = FindWindowW(first_run_class.as_ptr(), std::ptr::null());
+        if !existing_first.is_null() {
+            ShowWindow(existing_first, SW_SHOW);
+            SetForegroundWindow(existing_first);
+            return;
+        }
+
+        let font = CreateFontW(-sc.v(15), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, wide("Segoe UI").as_ptr());
+        let font_bold = CreateFontW(-sc.v(15), 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 5, 0, wide("Segoe UI").as_ptr());
+
+        if fresh_install {
+            let chosen = show_first_run_choice(inst, s, font as usize, font_bold as usize);
+            settings.lang_mode = chosen;
+            save_settings(cwd, &settings);
+            if let Some(sh) = SHARED.get() {
+                *sh.settings.lock().unwrap() = settings.clone();
+            }
+        }
 
         let title = wide(&format!("دیکتهٔ فارسی-انگلیسی — TinyASR v{}", env!("CARGO_PKG_VERSION")));
         let style = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE;
@@ -1365,9 +1497,6 @@ pub(crate) fn run(model_dir: &Path, cwd: &Path) {
         let frame_w = frame.right - frame.left;
         let frame_h = frame.bottom - frame.top;
         let main = CreateWindowExW(0, class_name.as_ptr(), title.as_ptr(), style, sc.v(70), sc.v(50), frame_w, frame_h, std::ptr::null_mut(), std::ptr::null_mut(), inst, std::ptr::null_mut());
-
-        let font = CreateFontW(-sc.v(15), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, wide("Segoe UI").as_ptr());
-        let font_bold = CreateFontW(-sc.v(15), 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 5, 0, wide("Segoe UI").as_ptr());
         let _ = MAIN.set(Hwnd(main));
         let _ = SCALE.set(s);
         let _ = FONT.set(font as usize);

@@ -48,7 +48,7 @@ All rows below are pending a human desktop test on a clean Windows machine. Do n
 
 ## G0 / G4 / G5 status
 
-- **G1a (shipped-Auto human routing safety, ≥3 speakers, per-category counts, pre-registered misroute ceiling): NOT RUN.** Auto remains experimental (D26); v0.2.2 fresh-install default Pure Persian + first-run mode choice is pending.
+- **G1a (shipped-Auto human routing safety, ≥3 speakers, per-category counts, pre-registered misroute ceiling): NOT RUN.** Auto remains experimental (D26); v0.2.2 shipped fresh-install default Pure Persian + first-run mode choice (existing settings preserved), but the human routing test still has to be executed.
 - G0 (demand & retention, 8–10 interviews + 5-user pilot with week-two unprompted return, segmented Pure vs Mixed): **NOT RUN**.
 - G4 (positioning/message test): **NOT RUN**.
 - G5 (footprint honesty / third-party reproducible benchmark): **LOCAL ONLY** — local bench recorded; published `scripts/bench.ps1` and third-party rerun pending.

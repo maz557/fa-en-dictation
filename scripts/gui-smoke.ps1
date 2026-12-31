@@ -17,6 +17,18 @@ public static class FaEnWinChild {
     public delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr parent, EnumProc cb, IntPtr lParam);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowTextW(IntPtr hWnd, StringBuilder sb, int max);
+    [DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr hWnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+    public static bool ClickControlById(IntPtr parent, int id) {
+        IntPtr found = IntPtr.Zero;
+        EnumChildWindows(parent, (h, l) => {
+            if (GetDlgCtrlID(h) == id) { found = h; return false; }
+            return true;
+        }, IntPtr.Zero);
+        if (found == IntPtr.Zero) return false;
+        SendMessageW(found, 0x00F5, IntPtr.Zero, IntPtr.Zero); // BM_CLICK
+        return true;
+    }
     public static string[] Texts(IntPtr parent) {
         var list = new List<string>();
         EnumChildWindows(parent, (h, l) => {
@@ -48,11 +60,20 @@ try {
 
   $readyMs = $null
   $texts = @()
+  $clickedFirstRun = $false
   while ((Get-Date) -lt $deadline) {
     $p.Refresh()
     if ($p.HasExited) { throw "GUI exited before ready" }
-    $texts = [FaEnWinChild]::Texts($p.MainWindowHandle)
-    if ($texts -contains $ready) { $readyMs = $sw.ElapsedMilliseconds; break }
+    $h = $p.MainWindowHandle
+    if ($h -ne [IntPtr]::Zero) {
+      if (-not $clickedFirstRun -and [FaEnWinChild]::ClickControlById($h, 305)) {
+        $clickedFirstRun = $true
+        Start-Sleep -Milliseconds 80
+        continue
+      }
+      $texts = [FaEnWinChild]::Texts($h)
+      if ($texts -contains $ready) { $readyMs = $sw.ElapsedMilliseconds; break }
+    }
     Start-Sleep -Milliseconds 50
   }
   if ($null -eq $readyMs) {
@@ -68,6 +89,7 @@ try {
 
   Write-Output "gui_time_to_window_ms=$windowMs"
   Write-Output "gui_time_to_ready_ms=$readyMs"
+  Write-Output "gui_first_run_clicked=$clickedFirstRun"
   Write-Output "single_instance_second_exit_code=$($p2.ExitCode)"
   Write-Output "first_instance_still_running=$(-not $p.HasExited)"
   Write-Output "GUI_SMOKE_OK"

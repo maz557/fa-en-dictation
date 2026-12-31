@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 (2026-12-31)
+
+- **D26 Auto-default safety fix (plan v4.2):** fresh installs now default to **Pure Persian** and show a first-run mode chooser with one example output per mode (Pure: «ویندوز ۱۱ را چک کن», Mixed: «Windows 11 را چک کن», English: "Check Windows 11."); Auto is labelled experimental until the human routing test G1a passes. Existing saved settings (including `lang=auto`, `fa_pure`, `fa_mixed`, `en`) are preserved and bypass the dialog. Closing the first-run dialog saves Pure Persian. `Settings::default()` and unknown/missing settings now fall back to `fa_pure`; `settings.example.txt` updated.
+- **Tests/verification:** 34 unit tests pass (new config fresh-install default test and first-run choice mapping test); CLI smoke and GUI smoke pass; fresh-install flow verified to write `lang=fa_pure` (and choosing Mixed writes `lang=fa_mixed`); existing-settings flow verified unchanged (`gui_first_run_clicked=false`); `scripts/gui-smoke.ps1` now clicks the first-run Continue button (control ID 305) when present. Exe 2,177,024 bytes; portable ZIP rebuilt.
+- **Docs:** plan v4.2 alignment, README/guide first-run and Auto-experimental wording, validation/pilot-matrix status updated (G1a human test still NOT RUN).
+
 ## 0.2.1 (2026-12-31)
 
 - **Mixed-mode technical glossary fix:** "Persian + inline English" now restores Persian-script technical loanwords from the curated dictionary back to canonical Latin (e.g. ویندوز → Windows, فست‌ای‌پی‌آی → FastAPI, گیت‌هاب → GitHub, ویژوال استودیو کد → Visual Studio Code), converts Persian/Arabic-Indic digits to ASCII, and keeps hotwords active (user hotword mappings apply first and can override built-ins). Ambiguous Persian homographs (راست/پول/بین/کش/نود/ورد/…) are excluded so ordinary prose is not corrupted. Pure Persian remains Latin-free; English-only is unchanged. Implemented in `src/mixed.rs` over the technical half of `translit.rs`; 6 new tests (32 total pass), version bumped to 0.2.1, release asset rebuilt.

@@ -1,5 +1,6 @@
-# lang: auto (TinyLID -> pure Persian or English) | fa_pure (default Persian) | fa_mixed | en
-lang=auto
+# Fresh installs choose the mode in a first-run dialog; Pure Persian is the recommended default.
+# Existing settings are preserved. lang: fa_pure | fa_mixed | en | auto (Auto is experimental until G1a passes)
+lang=fa_pure
 device=
 insert=paste
 beep=1
