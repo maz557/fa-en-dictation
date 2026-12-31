@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 (2026-12-31)
+
+- **Mixed-mode technical glossary fix:** "Persian + inline English" now restores Persian-script technical loanwords from the curated dictionary back to canonical Latin (e.g. ویندوز → Windows, فست‌ای‌پی‌آی → FastAPI, گیت‌هاب → GitHub, ویژوال استودیو کد → Visual Studio Code), converts Persian/Arabic-Indic digits to ASCII, and keeps hotwords active (user hotword mappings apply first and can override built-ins). Ambiguous Persian homographs (راست/پول/بین/کش/نود/ورد/…) are excluded so ordinary prose is not corrupted. Pure Persian remains Latin-free; English-only is unchanged. Implemented in `src/mixed.rs` over the technical half of `translit.rs`; 6 new tests (32 total pass), version bumped to 0.2.1, release asset rebuilt.
+- **Additional test/measurement update:** 32 unit tests total; CLI/GUI smokes and extracted-ZIP audit rerun; exe 2,170,368 bytes.
+
 ## 0.2.0 (2026-12-30)
 
 - **Pure Persian is the default Persian language mode** (new "فارسی خالص" option): the fa model output is transliterated into Persian letters with a curated technical/brand dictionary plus a conservative fallback (`src/translit.rs`), e.g. Windows → ویندوز, Python → پایتون, FastAPI → فست‌ای‌پی‌آی; digits and punctuation are preserved and no Latin letters remain. Hotword bias and Latin canonicalization are intentionally disabled in this mode.

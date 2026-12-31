@@ -31,12 +31,18 @@ pub(crate) fn apply_output_layers(
     enabled: bool,
     hotwords: &[crate::hotwords::Hotword],
     pure_persian: bool,
+    mixed_persian: bool,
 ) -> String {
     let base = if enabled { normalize_persian(text) } else { text.to_string() };
     if pure_persian {
         crate::translit::transliterate_latin(&base)
     } else {
-        crate::hotwords::canonicalize(&base, hotwords)
+        let canon = crate::hotwords::canonicalize(&base, hotwords);
+        if mixed_persian {
+            crate::mixed::restore_technical_latin(&canon)
+        } else {
+            canon
+        }
     }
 }
 
@@ -59,7 +65,21 @@ mod tests {
     #[test]
     fn pure_persian_layer_transliterates_and_ignores_latin_canonical() {
         let hw = vec![crate::hotwords::Hotword { term: "windows".into(), canonical: Some("Windows".into()) }];
-        assert_eq!(apply_output_layers("ویندوز Windows", true, &hw, true), "ویندوز ویندوز");
-        assert_eq!(apply_output_layers("این windows است", true, &hw, false), "این Windows است");
+        assert_eq!(apply_output_layers("ویندوز Windows", true, &hw, true, false), "ویندوز ویندوز");
+        assert_eq!(apply_output_layers("این windows است", true, &hw, false, false), "این Windows است");
+    }
+
+    #[test]
+    fn mixed_persian_layer_restores_technical_latin_and_digits() {
+        let hw = Vec::new();
+        assert_eq!(
+            apply_output_layers("ویندوز ۱۱ را چک کن", true, &hw, false, true),
+            "Windows 11 را چک کن"
+        );
+        // Pure Persian must stay Latin-free even with the mixed layer configured.
+        assert_eq!(
+            apply_output_layers("ویندوز ۱۱", true, &hw, true, false),
+            "ویندوز ۱۱"
+        );
     }
 }

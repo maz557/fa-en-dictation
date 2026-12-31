@@ -306,6 +306,16 @@ const WORDS: &[(&str, &str)] = &[
     ("tests", "تستز"),
 ];
 
+/// Technical part of the curated dictionary (everything before the "Common words" test block),
+/// plus multi-word phrases. Used read-only by the mixed-mode reverse layer.
+pub(crate) fn technical_vocab() -> (
+    &'static [(&'static str, &'static str)],
+    &'static [(&'static str, &'static str)],
+) {
+    let cut = WORDS.iter().position(|(k, _)| *k == "eleven").unwrap_or(WORDS.len());
+    (&WORDS[..cut], PHRASES)
+}
+
 fn find_phrase_boundary(lower: &str, phrase: &str) -> Option<usize> {
     let mut from = 0usize;
     while let Some(rel) = lower[from..].find(phrase) {

@@ -1,4 +1,4 @@
-# راهنمای کاربر — fa-en-dictation v0.2.0 / User guide
+# راهنمای کاربر — fa-en-dictation v0.2.1 / User guide
 
 ## فارسی
 
@@ -7,7 +7,7 @@
 2. زبان را انتخاب کنید (چهار گزینه):
    - **خودکار (پیش‌فرض):** تشخیص زبان یک‌بار روی صدای ضبط انجام می‌شود؛ اگر فارسی تشخیص داده شود خروجی **فارسی خالص** و اگر انگلیسی تشخیص داده شود **انگلیسی خالص** است.
    - **فارسی خالص (پیش‌فرض زبان فارسی):** همهٔ واژه‌های انگلیسی که می‌شنوید با حروف فارسی نوشته می‌شوند؛ مثلاً Windows ← ویندوز، Python ← پایتون، FastAPI ← فست‌ای‌پی‌آی. ارقام و نشانه‌گذاری حفظ می‌شوند و هیچ حرف لاتینی در خروجی نمی‌ماند. در این حالت hotwords (هم bias و هم شکل‌نمایش لاتین) عمداً اعمال نمی‌شود.
-   - **فارسی + کلمات انگلیسی درون‌جمله:** حالت کمکی اختیاری برای وقتی که می‌خواهید اصطلاحات انگلیسی داخل جملهٔ فارسی لاتین بمانند و hotwords فعال باشد.
+   - **فارسی + کلمات انگلیسی درون‌جمله:** حالت ترکیبی؛ واژه‌های فنی موجود در لغت‌نامهٔ فنی که مدل به فارسی نوشته باشد به شکل لاتین برمی‌گردند (مثلاً ویندوز → Windows، فست‌ای‌پی‌آی → FastAPI، گیت‌هاب → GitHub، ویژوال استودیو کد → Visual Studio Code) و ارقام فارسی به لاتین تبدیل می‌شوند. hotwords فعال است و نگاشت‌های سفارشی شما (مثل `ویندوز | Windows`) اول اعمال می‌شوند. واژه‌های هم‌نگاشت با فارسی روزمره (راست، پول، بین، کش، نود، ورد و…) عمداً تبدیل نمی‌شوند.
    - **انگلیسی خالص.**
    در حالت دستی مدل تشخیص زبان بارگذاری نمی‌شود. اگر `lang=fa` در settings.txt قدیمی دارید، اکنون به فارسی خالص تفسیر می‌شود؛ حالت ترکیبی با انتخاب گزینهٔ آن به‌صورت `lang=fa_mixed` ذخیره می‌شود.
    - **هشدار حالت خودکار:** تشخیص زبان یک‌بار روی صدای ضبط انجام می‌شود و آستانهٔ فعلی ۰٫۶۵ است. در آزمون کوچک ما روی چهار جملهٔ انگلیسیِ فنیِ گفتار مصنوعی، مدل زبان احتمال انگلیسی را ۳۱٪ تا ۵۸٪ داد و در نتیجه مدل فارسی انتخاب شد؛ اکنون خروجی آن «فارسی خالص» (حروف فارسی) است. برای دیکتهٔ انگلیسی خالص، حالت «انگلیسی خالص» را دستی انتخاب کنید.
@@ -46,7 +46,7 @@
 2. Choose a language mode (four options):
    - **Auto (default):** TinyLID runs once per recording and routes Persian to **Pure Persian** and English to **English-only**.
    - **Pure Persian (default Persian):** the fa model output is transliterated into Persian letters; e.g. Windows → ویندوز, Python → پایتون, FastAPI → فست‌ای‌پی‌آی. Digits and punctuation are preserved and no Latin letters remain. Hotwords (bias and Latin canonical display) are intentionally disabled in this mode.
-   - **Persian + inline English:** optional auxiliary mixed mode that keeps English tech words in Latin and uses hotwords.
+   - **Persian + inline English:** mixed mode that restores known technical terms from the curated dictionary to canonical Latin (e.g. ویندوز → Windows, فست‌ای‌پی‌آی → FastAPI, گیت‌هاب → GitHub), converts Persian/Arabic-Indic digits to ASCII, and enables hotwords; user hotwords apply first. Ambiguous Persian homographs (راست/پول/بین/کش/نود/ورد/…) are not rewritten.
    - **English-only.**
    Manual modes never load TinyLID. A legacy `lang=fa` value now maps to Pure Persian; selecting the mixed option saves `lang=fa_mixed`.
    - **Auto-mode caveat:** TinyLID runs once per recording with a 0.65 threshold. In our small synthetic English screen, p_en was 31–58%, so Auto chose the Persian model; in the current build that path emits Pure Persian transliteration. For English-only dictation, select English-only manually.

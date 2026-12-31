@@ -148,7 +148,7 @@ mod tests {
         use tinyasr::{Event, Word};
         let w = |text: &str| Word { text: text.to_string(), start: 0.0, end: 0.0, join: false };
         let hw = vec![crate::hotwords::Hotword { term: "fastapi".into(), canonical: Some("FastAPI".into()) }];
-        let mut pt = PreviewText::new(hw, false, false);
+        let mut pt = PreviewText::new(hw, false, false, false);
         let ev1 = vec![Event::Partial { open: vec![w("fast"), w("api")], tail: vec![w("server")] }];
         assert_eq!(pt.apply(ev1).as_deref(), Some("fast api server"));
         let ev2 = vec![
@@ -161,10 +161,19 @@ mod tests {
     }
 
     #[test]
+    fn live_preview_mixed_persian_restores_technical_terms() {
+        use tinyasr::{Event, Word};
+        let w = |text: &str| Word { text: text.to_string(), start: 0.0, end: 0.0, join: false };
+        let mut pt = PreviewText::new(vec![], true, false, true);
+        let ev = vec![Event::Partial { open: vec![w("ویندوز"), w("۱۱"), w("را"), w("چک"), w("کن")], tail: vec![] }];
+        assert_eq!(pt.apply(ev).as_deref(), Some("Windows 11 را چک کن"));
+    }
+
+    #[test]
     fn live_preview_pure_persian_transliterates_latin() {
         use tinyasr::{Event, Word};
         let w = |text: &str| Word { text: text.to_string(), start: 0.0, end: 0.0, join: false };
-        let mut pt = PreviewText::new(vec![], true, true);
+        let mut pt = PreviewText::new(vec![], true, true, false);
         let ev = vec![Event::Partial { open: vec![w("Windows"), w("11"), w("FastAPI")], tail: vec![] }];
         let out = pt.apply(ev).unwrap();
         assert!(!out.chars().any(|c| c.is_ascii_alphabetic()), "{out}");
@@ -206,17 +215,19 @@ struct PreviewText {
     hotwords: Vec<Hotword>,
     text_layer: bool,
     pure_persian: bool,
+    mixed_persian: bool,
     committed: String,
     partial: String,
     last_published: String,
 }
 
 impl PreviewText {
-    fn new(hotwords: Vec<Hotword>, text_layer: bool, pure_persian: bool) -> Self {
+    fn new(hotwords: Vec<Hotword>, text_layer: bool, pure_persian: bool, mixed_persian: bool) -> Self {
         Self {
             hotwords,
             text_layer,
             pure_persian,
+            mixed_persian,
             committed: String::new(),
             partial: String::new(),
             last_published: String::new(),
@@ -259,7 +270,7 @@ impl PreviewText {
         } else {
             format!("{} {}", self.committed, self.partial)
         };
-        let text = apply_output_layers(&raw, self.text_layer, &self.hotwords, self.pure_persian);
+        let text = apply_output_layers(&raw, self.text_layer, &self.hotwords, self.pure_persian, self.mixed_persian);
         if text == self.last_published {
             None
         } else {
@@ -277,14 +288,14 @@ struct PreviewState<'m> {
 }
 
 impl<'m> PreviewState<'m> {
-    fn new(model: &'m Models, lang: &str, hotwords: Vec<Hotword>, text_layer: bool, pure_persian: bool) -> Result<Self, String> {
+    fn new(model: &'m Models, lang: &str, hotwords: Vec<Hotword>, text_layer: bool, pure_persian: bool, mixed_persian: bool) -> Result<Self, String> {
         let mut sess = Session::new(model, lang, Options { low_cpu: true, ..Default::default() })?;
         if !pure_persian && !hotwords.is_empty() && HOTWORD_BOOST > 0.0 {
             let terms = bias_terms(&hotwords);
             let refs: Vec<&str> = terms.iter().map(|s| s.as_str()).collect();
             sess.set_context_phrases(&refs, HOTWORD_BOOST);
         }
-        Ok(Self { sess, text: PreviewText::new(hotwords, text_layer, pure_persian) })
+        Ok(Self { sess, text: PreviewText::new(hotwords, text_layer, pure_persian, mixed_persian) })
     }
 
     fn push(&mut self, shared: &Shared, audio: &[f32]) {
@@ -403,6 +414,7 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
             LangMode::Auto => Some("fa"),
         };
         let preview_pure = matches!(settings.lang_mode, LangMode::FaPure | LangMode::Auto);
+        let preview_mixed = matches!(settings.lang_mode, LangMode::FaMixed);
         if preview_lang == Some("en") && en.is_none() {
             set_phase(&shared, "در حال بارگذاری مدل انگلیسی...");
             match load_en(&dir) {
@@ -419,7 +431,7 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
         let mut preview: Option<PreviewState<'_>> = match preview_lang {
             Some(code) => {
                 let model: &Models = if code == "en" { en.as_ref().unwrap() } else { &fa };
-                match PreviewState::new(model, code, hw.clone(), settings.text_layer, preview_pure) {
+                match PreviewState::new(model, code, hw.clone(), settings.text_layer, preview_pure, preview_mixed) {
                     Ok(p) => Some(p),
                     Err(e) => {
                         eprintln!("[preview] {e}");
@@ -505,10 +517,10 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
         }
 
         // Language decision (existing once-per-utterance/start baseline; per-utterance LID is not shipped).
-        let (lang, lid_label, pure_persian): (String, String, bool) = match settings.lang_mode {
-            LangMode::FaPure => ("fa".into(), "دستی: fa (فارسی خالص)".into(), true),
-            LangMode::FaMixed => ("fa".into(), "دستی: fa (فارسی + انگلیسی)".into(), false),
-            LangMode::En => ("en".into(), "دستی: en".into(), false),
+        let (lang, lid_label, pure_persian, mixed_persian): (String, String, bool, bool) = match settings.lang_mode {
+            LangMode::FaPure => ("fa".into(), "دستی: fa (فارسی خالص)".into(), true, false),
+            LangMode::FaMixed => ("fa".into(), "دستی: fa (فارسی + انگلیسی)".into(), false, true),
+            LangMode::En => ("en".into(), "دستی: en".into(), false, false),
             LangMode::Auto => {
                 if lid.is_none() {
                     set_phase(&shared, "در حال بارگذاری مدل تشخیص زبان...");
@@ -526,9 +538,9 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
                     Some(m) => {
                         let (chosen, raw_label) = detect_lang(m, &buffer);
                         let target = if chosen == "en" { "en" } else { "fa" };
-                        (chosen, format!("{raw_label} → {target}"), target == "fa")
+                        (chosen, format!("{raw_label} → {target}"), target == "fa", false)
                     }
-                    None => ("fa".into(), "نامشخص".into(), true),
+                    None => ("fa".into(), "نامشخص".into(), true, false),
                 }
             }
         };
@@ -567,7 +579,7 @@ fn worker(dir: PathBuf, root: PathBuf, shared: Arc<Shared>, start_settings: Sett
         let result = {
             let model: &mut Models = if is_en { en.as_mut().unwrap() } else { &mut fa };
             let code = if is_en { "en" } else { "fa" };
-            transcribe_utterance(model, code, &buffer, &hw, HOTWORD_BOOST, settings.text_layer, pure_persian)
+            transcribe_utterance(model, code, &buffer, &hw, HOTWORD_BOOST, settings.text_layer, pure_persian, mixed_persian)
         };
 
         match result {
@@ -791,7 +803,7 @@ const HELP_TEXT: &str = "راهنمای سریع — دیکتهٔ فارسی-ا�
 ۱. زبان را انتخاب کنید:
 • خودکار (پیش‌فرض): زبان با مدل تشخیص زبان روی صدای همین ضبط انتخاب می‌شود؛ اگر فارسی انتخاب شود، خروجی «فارسی خالص» است و اگر انگلیسی انتخاب شود، «انگلیسی خالص».
 • فارسی خالص: مدل fa، همهٔ واژه‌های انگلیسی با حروف فارسی نوشته می‌شوند (مثلاً Windows ← ویندوز).
-• فارسی + کلمات انگلیسی درون‌جمله: مدل fa، واژه‌های انگلیسی لاتین می‌مانند.
+• فارسی + کلمات انگلیسی درون‌جمله: مدل fa؛ واژه‌های فنی شناخته‌شده (مثل ویندوز) به شکل لاتین برمی‌گردند (Windows) و ارقام فارسی به لاتین تبدیل می‌شوند؛ hotwords فعال است.
 • انگلیسی خالص: مدل en-fa.
 در حالت دستی، مدل تشخیص زبان اصلاً بارگذاری نمی‌شود.
 

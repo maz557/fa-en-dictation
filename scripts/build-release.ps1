@@ -1,6 +1,6 @@
 # Build a clean portable ZIP release and its SHA256SUMS.txt.
 param(
-  [string]$Version = "0.2.0",
+  [string]$Version = "0.2.1",
   [string]$Configuration = "release"
 )
 $ErrorActionPreference = "Stop"

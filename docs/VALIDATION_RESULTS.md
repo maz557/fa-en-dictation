@@ -1,4 +1,4 @@
-# Validation results — v0.2.0 (2026-12-30)
+# Validation results — v0.2.1 (v0.2.0 baseline 2026-12-30; mixed-mode fix 2026-12-31)
 
 This report records **what was actually executed** in the build environment, with raw numbers and limitations. Gate names follow development plan v4.1: G0 demand/retention, G1 routing/fusion, G2 bias mechanism, G3 insertion, G4 positioning, G5 footprint honesty, G6 project vocabulary, G7 identifier grammar, G8 flywheel (earlier docs called demand G4 and positioning G5; mapping: old G4 → G0, old G5 → G4). It deliberately separates automated checks from pending human/pilot validation. Machine-readable outputs: [hotwords_bias_results.tsv](validation/hotwords_bias_results.tsv), [lid_triage_results.tsv](validation/lid_triage_results.tsv), [bench_output.txt](validation/bench_output.txt), and the manual checklist [PILOT_MATRIX.md](validation/PILOT_MATRIX.md).
 
@@ -16,9 +16,9 @@ This report records **what was actually executed** in the build environment, wit
 
 | Area | Status | Evidence |
 |---|---|---|
-| Unit tests | **PASS** | 26 passed, 0 failed (`cargo test --release`) |
+| Unit tests | **PASS** | 32 passed, 0 failed (`cargo test --release`) |
 | Headless CLI smoke | **PASS** | `scripts/smoke-test.ps1` → `SMOKE_OK` |
-| GUI startup / ready / single-instance smoke | **PASS** | Final build 3/3 runs, ready in 0.95–1.07 s (0.95–1.28 s across observed runs); second instance exited 0, first stayed alive |
+| GUI startup / ready / single-instance smoke | **PASS** | v0.2.1 build 3/3 runs, ready in 1.61–1.84 s (0.95–1.84 s across observed runs, machine load varies); second instance exited 0, first stayed alive |
 | Hotword bias (screening) | **POSITIVE SIGNAL — formal G2 not completed** | 4 synthetic English fixtures, 46 reference words; see §5 |
 | LID triage (G1) | **INCONCLUSIVE / not passed** | Only 3 local utterances + 4 synthetic TTS utterances; full protocol 24–30 human utterances not met; see §6 |
 | Insertion matrix (G3) | **NOT RUN** | Requires human desktop test; checklist in `PILOT_MATRIX.md` |
@@ -29,7 +29,7 @@ This report records **what was actually executed** in the build environment, wit
 
 ## 3. Build artifacts and provenance
 
-- Release executable: **2,147,328 bytes** (~2.15 MB decimal / 2.05 MiB), single native exe, no runtime.
+- Release executable: **2,170,368 bytes** (~2.17 MB decimal / 2.07 MiB), single native exe, no runtime.
 - Model bundle (5 files, not committed to git): **82,189,879 bytes** (~82.2 MB decimal / 78.4 MiB).
 - Upstream license check (2026-12-30): tinyasr GitHub README and Hugging Face model card state Apache-2.0 **including model files**; upstream changed GPL-3.0-or-later → Apache-2.0 on 2026-12-29 (commit `ded454fb883c967cbb970a866170ada4b7f85fc9`). See `THIRD_PARTY_NOTICES.md`.
 - Provenance limitation: the original model download did not pin an upstream commit/tag, and local files are uncompressed while upstream publishes gzip. Local SHA-256 hashes in `THIRD_PARTY_NOTICES.md` identify the exact shipped files.
@@ -42,7 +42,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/smoke-test.ps1
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/gui-smoke.ps1
 ```
 
-Unit tests (26): audio WAV read/reject/resampling (4: `wav_reader_reads_pcm16`, `wav_reader_rejects_garbage`, `resampler_16k_is_passthrough_length`, `resampler_48k_to_16k_about_third`); config legacy parse + save/load roundtrip + legacy `fa`→pure vs explicit `fa_mixed` mapping (3); hotword parse, boundary canonicalization ×2, idempotent add, file-entry override of a built-in term (5); Windows `INPUT` layout + clipboard roundtrip (2); LID default/threshold routing + sticky two-signal rule (2); Persian normalization/ZWNJ + digits + pure-Persian layer ignoring Latin canonical (3); Latin→Persian transliteration known terms, fallback without ASCII, untouched Persian/punctuation, no-ASCII/digits property (4); GUI transcript append, live-preview commit/partial/canonicalization, pure-Persian live preview (3).
+Unit tests (32): audio WAV read/reject/resampling (4: `wav_reader_reads_pcm16`, `wav_reader_rejects_garbage`, `resampler_16k_is_passthrough_length`, `resampler_48k_to_16k_about_third`); config legacy parse + save/load roundtrip + legacy `fa`→pure vs explicit `fa_mixed` mapping (3); hotword parse, boundary canonicalization ×2, idempotent add, file-entry override of a built-in term (5); Windows `INPUT` layout + clipboard roundtrip (2); LID default/threshold routing + sticky two-signal rule (2); Persian normalization/ZWNJ + digits + pure-Persian layer ignoring Latin canonical + mixed layer restoring technical Latin/digits (4); Latin→Persian transliteration known terms, fallback without ASCII, untouched Persian/punctuation, no-ASCII/digits property (4); mixed-mode glossary Windows/11 user examples, ZWNJ/phrase variants, ambiguous homographs/Latin untouched, hotword override (4); GUI transcript append, live-preview commit/partial/canonicalization, pure-Persian live preview, mixed-mode live preview (4).
 
 Smoke test checks: `version`; synthetic `en_tech_1.wav` with bias contains FastAPI, PostgreSQL, GitHub; negative sentence with `--no-hotwords` stays clean; when local (gitignored) samples exist, a local Persian sample yields LID=fa and non-empty transcript + clipboard marker, and a local English sample yields LID=en. Result: **`SMOKE_OK`**.
 
@@ -50,11 +50,11 @@ GUI smoke (`scripts/gui-smoke.ps1`) polls the real Win32 window until the status
 
 | Run | Time to window | Time to ready | Second instance | First instance alive |
 |---|---:|---:|---|---|
-| 1 | 608 ms | 1004 ms | exit 0 | yes |
-| 2 | 609 ms | 951 ms | exit 0 | yes |
-| 3 | 729 ms | 1072 ms | exit 0 | yes |
+| 1 | 1224 ms | 1842 ms | exit 0 | yes |
+| 2 | 1227 ms | 1788 ms | exit 0 | yes |
+| 3 | 1044 ms | 1613 ms | exit 0 | yes |
 
-Across this build's 3 runs and earlier runs during the day (different builds of the same code path plus the hotword merge fix, live-preview/window-layout fixes and pure-Persian mode), observed startup was roughly 551–880 ms to window and 949–1277 ms to ready.
+Across this build's 3 runs and earlier runs during the day (different builds of the same code path plus the hotword merge fix, live-preview/window-layout fixes, pure-Persian mode and mixed-mode glossary), observed startup was roughly 489–1227 ms to window and 837–1842 ms to ready; timings vary noticeably with machine load and are not a controlled benchmark.
 
 Notes: warm OS file cache, one machine; “ready” means window shown, FA model loaded, microphone stream opened and status refreshed — not a disk-cold boot measurement. The tray menu and actual dictation are manual (see `PILOT_MATRIX.md`).
 
@@ -121,19 +121,19 @@ Final `bench` run on the environment above (UTF-8 output in `validation/bench_ou
 
 | Metric | Final run | Observed across runs |
 |---|---:|---:|
-| Exe bytes | 2,147,328 | — |
+| Exe bytes | 2,170,368 | — |
 | Model bundle bytes | 82,189,879 | — |
-| FA model load | 359.1 ms | 282–476 ms |
-| TinyLID load | 82.8 ms | 45–96 ms |
-| EN-FA model lazy load | 356.9 ms | 230–380 ms |
-| RSS after FA only | 66.9 MB | 66.6–66.9 MB |
-| RSS after FA + EN-FA + LID | 111.1 MB (+44.2 MB, ≈66% higher) | 111.0–111.4 MB |
-| Warm transcription, local Persian sample 1 (8.52 s audio) | 723.0 ms | 395–855 ms |
-| Warm transcription, local Persian sample 2 (3.28 s audio) | 294.5 ms | 160–434 ms |
-| Warm transcription, local English sample (5.86 s audio) | 285.6 ms | 170–424 ms |
-| Warm transcription, synthetic fixtures (3.49–5.84 s audio) | 212.4–370.4 ms | 113–424 ms |
-| GUI time-to-window (final 3 runs) | 608–729 ms | 551–880 ms |
-| GUI time-to-ready (final 3 runs) | 951–1072 ms | 949–1277 ms |
+| FA model load | 768.2 ms | 282–768 ms |
+| TinyLID load | 119.3 ms | 45–119 ms |
+| EN-FA model lazy load | 859.3 ms | 230–859 ms |
+| RSS after FA only | 67.0 MB | 66.6–67.0 MB |
+| RSS after FA + EN-FA + LID | 111.4 MB (+44.4 MB, ≈66% higher) | 111.0–111.4 MB |
+| Warm transcription, local Persian sample 1 (8.52 s audio) | 1265.0 ms | 395–1265 ms |
+| Warm transcription, local Persian sample 2 (3.28 s audio) | 551.4 ms | 160–551 ms |
+| Warm transcription, local English sample (5.86 s audio) | 497.7 ms | 170–498 ms |
+| Warm transcription, synthetic fixtures (3.49–5.84 s audio) | 339.5–484.8 ms | 113–485 ms |
+| GUI time-to-window (final 3 runs) | 1044–1227 ms | 489–1227 ms |
+| GUI time-to-ready (final 3 runs) | 1613–1842 ms | 837–1842 ms |
 
 Key-release-to-insertion latency, actual microphone capture quality, and insertion behavior were **not measured** (no automated mic loopback / human session).
 
@@ -142,13 +142,14 @@ Key-release-to-insertion latency, actual microphone capture quality, and inserti
 - **Window hint layout:** main window outer size is now derived from the 840×660 logical client area with `AdjustWindowRectEx`. On the final build measured in the test environment (150% display scale): outer window 1282×1046 at (105,75), client area **1260×990** (= 840×660 × 1.5), bottom hint control at screen y 1035–1071 while window bottom is 1121 — fully inside with a 50 px margin. Screenshot inspection confirmed the complete hint text is visible. Before the fix, the outer window was 1260×990 physical for an 840×660 logical request, leaving a client height of only ~621 logical px (non-client caption/frame consumed ~39 logical px), which clipped the hint row at logical y 612–634.
 - **Live preview:** `PreviewText` unit test covers commit/partial merge and hotword canonicalization. Dev command `fa-en-dictation.exe stream <wav> [fa|en] [low|full] [boost]` times the same streaming `Session` used for the GUI preview (low CPU). On the final build, 5.43 s English technical fixture `en_tech_1.wav`: low mode wall **1801.5 ms** (RTF 0.331, max push 183.5 ms; earlier run 1109.6 ms/RTF 0.204), full mode 2311.5 ms (RTF 0.425); partial events updated before the final commit and matched the reference sentence after commit. On a local 8.52 s Persian sample (gitignored): low mode wall **6964.8 ms** (RTF 0.817, max push 524.8 ms) — the preview keeps up on this machine but can lag/stall noticeably. The GUI worker drops the preview session before the batch pass; the batch pass remains the authoritative final text. Real-microphone GUI preview and release-to-insert latency were not automated and remain manual checks.
 - **Repeated "Windows" mitigation:** see §5. Shipped boost 1.3 + `Windows` removed from built-in/example hotwords; user must retest with their real microphone and remove any local `Windows` line from their own `hotwords.txt` if they want the full mitigation.
-- **Pure Persian default mode (30 Dec 2026):** four language options implemented — Auto (routes Persian→Pure Persian, English→English), Pure Persian (default Persian, transliteration layer, no Latin letters), Persian + inline English (optional mixed mode with hotwords), English-only. Automated verification: 26 unit tests pass (including transliteration dictionary/fallback/no-ASCII/digits, pure layer ignoring Latin canonical, pure preview, legacy `lang=fa`→`fa_pure` config); CLI smoke passes on final build. CLI spot checks on the final build: a local Persian sample (gitignored) with `--lang fa --no-hotwords` (pure) produced the same Persian transcript as `--lang fa_mixed`; synthetic `win_3.wav --lang fa` produced «ای اینستالد ویندوز آن دیس کامپیوتر.» (Persian letters, no Latin) while `--lang fa_mixed` produced "I installed windows on this computer."; forced `fixtures/bench/en_tech_1.wav --lang fa` produced an all-Persian transliteration with no ASCII letters. Note pure mode disables hotword bias/canonicalization by design, and its curated dictionary/fallback is approximate for unseen words; real Persian speech with English loanwords still needs a human microphone retest.
+- **Mixed-mode technical glossary (v0.2.1, 31 Dec 2026):** in Persian+inline-English mode, Persian-script technical terms from the curated dictionary are restored to canonical Latin (`src/mixed.rs`: ویندوز→Windows, فست‌ای‌پی‌آی→FastAPI, گیت‌هاب→GitHub, phrase forms like ویژوال استودیو کد→Visual Studio Code), Persian/Arabic-Indic digits become ASCII, ZWNJ variants are matched, user hotwords apply first and can override built-ins, and ambiguous Persian homographs (راست/پول/بین/کش/نود/ورد/…) plus Latin text are untouched. Unit tests include the user examples «ویندوز ۱۱ را چک کن»→«Windows 11 را چک کن» and «ویندوز ایل ون را چک کن.»→«Windows 11 را چک کن.»، plus pure-mode isolation and live-preview test. Real-microphone retest of mixed mode remains manual. Note: 32 unit tests pass on v0.2.1; CLI and GUI smoke tests pass.
+- **Pure Persian default mode (30 Dec 2026):** four language options implemented — Auto (routes Persian→Pure Persian, English→English), Pure Persian (default Persian, transliteration layer, no Latin letters), Persian + inline English (optional mixed mode with hotwords), English-only. Automated verification at v0.2.0/v0.2.1: 32 unit tests now pass (at v0.2.0 baseline: 26; including transliteration dictionary/fallback/no-ASCII/digits, pure layer ignoring Latin canonical, pure preview, legacy `lang=fa`→`fa_pure` config); CLI smoke passes on final build. CLI spot checks on the final build: a local Persian sample (gitignored) with `--lang fa --no-hotwords` (pure) produced the same Persian transcript as `--lang fa_mixed`; synthetic `win_3.wav --lang fa` produced «ای اینستالد ویندوز آن دیس کامپیوتر.» (Persian letters, no Latin) while `--lang fa_mixed` produced "I installed windows on this computer."; forced `fixtures/bench/en_tech_1.wav --lang fa` produced an all-Persian transliteration with no ASCII letters. Note pure mode disables hotword bias/canonicalization by design, and its curated dictionary/fallback is approximate for unseen words; real Persian speech with English loanwords still needs a human microphone retest.
 
 ## 8. Clean portable extraction and release audit
 
-**PASS.** Built by `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build-release.ps1` as `dist/fa-en-dictation-v0.2.0-win-x64.zip`. Because embedding the ZIP's own hash inside the ZIP would change the hash, the outer ZIP SHA-256 is written next to it in `dist/SHA256SUMS.txt`; every file inside the ZIP is hashed in the inner `SHA256SUMS.txt`.
+**PASS.** Built by `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/build-release.ps1` as `dist/fa-en-dictation-v0.2.1-win-x64.zip`. Because embedding the ZIP's own hash inside the ZIP would change the hash, the outer ZIP SHA-256 is written next to it in `dist/SHA256SUMS.txt`; every file inside the ZIP is hashed in the inner `SHA256SUMS.txt`.
 
-- **Artifacts:** executable 2,147,328 bytes; model bundle 82,189,879 bytes (5 files); extracted tree ≈ 84.5 MB (≈ 80.6 MiB, 20 files); ZIP ≈ 73.2 MB. (Exact final byte sizes and SHA-256 of the rebuilt ZIP are in `dist/SHA256SUMS.txt`.)
+- **Artifacts:** executable 2,170,368 bytes; model bundle 82,189,879 bytes (5 files); extracted tree ≈ 84.5 MB (≈ 80.6 MiB, 20 files); ZIP ≈ 73.2 MB. (Exact final byte sizes and SHA-256 of the rebuilt ZIP are in `dist/SHA256SUMS.txt`.)
 - **Contents:** exe, 5 model files, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`, `hotwords.txt` (the shipped example, not the author's local file), `settings.example.txt`, `docs/guide.md`, `docs/DEVELOPMENT_PLAN.md`, `docs/VALIDATION_RESULTS.md`, and `docs/validation/` (PILOT_MATRIX.md, both result TSVs, bench_output.txt).
 - **Archive audit:** no `settings.txt`, personal `hotwords.txt`, `samples/`, `target/`, `.git/`, audio or legacy `.docx` files in the ZIP. Inner file hashes verified 19/19 OK, 0 bad.
 - **Clean extraction test:** extracted the ZIP with `Expand-Archive` into a fresh directory under `%TEMP%` and, with the extracted folder as working directory:
